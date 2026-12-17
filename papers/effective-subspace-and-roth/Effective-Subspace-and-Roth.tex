@@ -1,0 +1,405 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=Navy,citecolor=Navy,urlcolor=Accent]{hyperref}
+
+\definecolor{Navy}{HTML}{16324F}
+\definecolor{Accent}{HTML}{1E6091}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\G}{\mathbb{G}_m}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\cH}{\mathcal{H}}
+\DeclareMathOperator{\Gr}{Gr}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\rad}{rad}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\GL}{GL}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\setlength{\emergencystretch}{2em}
+
+\title{\bfseries Effective Subspace and Uniform Effective Roth Theorems\\from Effective Truncated Vojta via Arithmetic Scales}
+\author{Jason Gray\thanks{Assisted by OpenAI Astra and Anthropic Claude.}}
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a self-contained proof of an effective multi-place Subspace Theorem with moving algebraic linear forms of bounded degree and deduce an effective uniform Roth theorem with polynomial dependence on the multiplicative height of the algebraic target: for any real algebraic irrational $\xi$ of degree at most $d$ and logarithmic height $h(\xi)$, any coprime integers $(p,q)$ with $q \ge 1$, and any rational $\tau > 0$,
+\[
+  \left|\xi - \frac{p}{q}\right| \le q^{-2-\tau}
+  \quad\Longrightarrow\quad
+  \log q \le C_{d,\tau}\big(1 + h(\xi)\big),
+\]
+with an effective constant $C_{d,\tau}$ depending only on $d$ and $\tau$. The sole modern external input is OpenAI's effective truncated Vojta inequality (December~11, 2026, Theorem~A). The key geometric mechanism promotes the dyadic and $p$-adic approximation scales to rational torus coordinates alongside the coefficient parameters and the Grassmannian of short subspaces: turning a short subspace across a successive-minima gap $R = \lambda_{k+1}/\lambda_k$ forces a lower bound on the log-canonical height $h_{K_Y+D}$, whereas the scale coordinates contribute negligible truncated prime-support count outside the fixed place set $S$. Noetherian dimension descent on the exceptional loci terminates in finitely many finite-fibre correspondences independent of the scales. Every quantitative step of the reduction---nearest-integer rounding, the turning-price bound, two-dimensional unimodular area identity, clipping, base-$p$ scaling, covolume and Hadamard bounds, telescoping pigeonhole gap extraction, strong dimension descent, and the Roth specialization---is machine-checked in Lean~4.36.0 with Mathlib~v4.36.0 (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}), using only standard Lean axioms.
+\end{abstract}
+
+\tableofcontents
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+
+\subsection{Main Results}
+
+Let $S$ be a finite set of places of $\Q$ containing the archimedean place $\infty$. Normalize absolute values on $\Q$ so that $|\cdot|_\infty$ is the ordinary Euclidean absolute value and $|p|_p = p^{-1}$ for every rational prime $p$. Logarithmic heights are absolute; for a projective rational point $[x_0:\cdots:x_m]$ with coprime integer coordinates we write $h([x_0:\cdots:x_m]) = \log\max_i |x_i|$, and for $x \in \Z^n \setminus \{0\}$ we write $X = \max(2,\|x\|_\infty)$.
+
+Fix an integer $n \ge 2$ and a degree bound $d \ge 1$. At each place $v \in S$, let $L_{v,1}, \dots, L_{v,n}$ be $n$ linearly independent linear forms in $n$ variables whose coefficients lie in $\Q_v$ and are algebraic over $\Q$, with the collective degree of all coefficients over $\Q$ bounded by $d$. Denote by $H \ge 0$ the projective logarithmic height of the tuple of all coefficients together with $1$.
+
+\begin{theorem}[Effective Multi-Place Subspace Theorem with Moving Equations]\label{thm:subspace}
+Assume OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026}. Fix $n \ge 2$, $d \ge 1$, a finite set of places $S \ni \infty$, and a rational $\tau > 0$. There exist an effective constant $C = C(n,d,S,\tau) > 0$ and finitely many effective locally closed algebraic correspondences over the coefficient parameter space, with finite fibres of proper rational subspaces of $\Q^n$, such that whenever $x \in \Z^n \setminus \{0\}$ satisfies
+\begin{equation}\label{eq:subspace-ineq}
+  \prod_{v \in S}\prod_{i=1}^n |L_{v,i}(x)|_v \le X^{-\tau},
+  \qquad X = \max(2,\|x\|_\infty),
+\end{equation}
+either
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em, itemsep=2pt]
+  \item $\log X \le C(1 + H)$, or
+  \item $x$ lies in a proper rational subspace $E \subsetneq \Q^n$ belonging to the fibre of one of these correspondences over the coefficient tuple of $(L_{v,i})$, with Pl\"ucker logarithmic height $h(E) \le C(1 + H)$.
+\end{enumerate}
+In particular, for any fixed tuple of algebraic linear forms $(L_{v,i})$, one obtains a computable finite list of proper rational subspaces of $\Q^n$ covering every nonzero integer solution of \eqref{eq:subspace-ineq}.
+\end{theorem}
+
+Specializing Theorem~\ref{thm:subspace} to $n=2$, $S=\{\infty\}$, and the two forms $L_1(q,p) = p - \xi q$, $L_2(q,p) = q$ yields an effective uniform Roth theorem whose dependence on the multiplicative height $\exp(h(\xi))$ is polynomial:
+
+\begin{theorem}[Effective Uniform Roth Theorem]\label{thm:roth}
+Assume \cite[Theorem~A]{OpenAIVojta2026}. Fix an integer $d \ge 2$ and a rational $\tau > 0$. There exists an effective constant $C_{d,\tau} > 0$ such that for every real algebraic irrational $\xi$ of degree at most $d$ over $\Q$ with absolute logarithmic height $h(\xi) \ge 0$, and every pair of coprime integers $(p,q)$ with $q \ge 1$,
+\begin{equation}\label{eq:roth}
+  \left|\xi - \frac{p}{q}\right| \le q^{-2-\tau}
+  \quad\Longrightarrow\quad
+  \log q \le C_{d,\tau}\big(1 + h(\xi)\big).
+\end{equation}
+In particular, for every fixed real algebraic irrational $\xi$, every reduced rational solution $p/q$ ($q \ge 1$) of $|\xi - p/q| \le q^{-2-\tau}$ satisfies the explicit finite denominator ceiling $q \le \exp(C_{d,\tau}(1+h(\xi)))$. The same conclusion holds for a primitive pair satisfying \eqref{eq:subspace-ineq} at any fixed finite set of places $S \ni \infty$ in dimension two.
+\end{theorem}
+
+\subsection{Why Promoting the Scale to a Coordinate Works}
+
+Classical proofs of Roth's theorem \cite{Roth1955} and Schmidt's Subspace Theorem \cite{Schmidt1972,Schmidt1980} are ineffective because they rely on a hypothetical very large solution whose existence is contradicted without bounding its height. Vojta's conjecture \cite{Vojta1987,Vojta1998} connects Diophantine approximation to the log-canonical height $h_{K_Y+D}$, and OpenAI's December~11, 2026 proof of the effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026} provides not merely a qualitative exceptional set, but an \emph{effectively computable} proper closed exceptional locus $W \subsetneq Y$ and additive constant $C_\eta$.
+
+The central obstacle in passing directly from an effective height inequality to the Subspace Theorem is that a linear-form product inequality $\prod_{v,i} |L_{v,i}(x)|_v \le X^{-\tau}$ involves a \emph{continuously varying metric distortion} whose scale grows with $X$. Our proof resolves this in two steps:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Put the scale inside the point.} Replace each real distortion factor by a power of $2$ and each $p$-adic factor ($p \in S$) by a power of $p$. The resulting rational torus point $t \in \G^m(\Q)$ has logarithmic height $L(t) = O(\log X)$ while its truncated prime-support contact $N_S^{(1)}(D, P)$ with the torus boundary $\{t_i = 0, \infty\}$ outside $S$ is identically \textbf{zero}.
+  \item \textbf{Track the short rational plane, not the vector.} A sufficiently large covolume forces a telescoping gap $R = \lambda_{k+1}/\lambda_k \ge X^{\tau/(4n^2)}$ in the successive minima of the distorted lattice, selecting a unique rational $k$-plane $E \in \Gr(k,n)(\Q)$ containing $x$. Turning $E$ infinitesimally while holding the coefficients fixed costs at least $R/2$ in the moving Grassmannian metric (Theorem~\ref{thm:turning}), forcing $h_{K_Y+D}(P) \ge r \log R - O(1+H)$ on every locus of positive relative plane rank $r \ge 1$. Contrasting this with OpenAI's Theorem~A forces $P$ into a strictly lower-dimensional exceptional locus, and Noetherian dimension descent terminates in finitely many finite-fibre correspondences independent of $t$.
+\end{enumerate}
+
+% ==============================================================================
+\section{Lattice Geometry and the Price of Turning a Short Plane}
+% ==============================================================================
+
+Let $n \ge 2$. An \emph{adelic lattice measurement} in dimension $n$ consists of an invertible real matrix $G_\infty \in \GL_n(\R)$ and invertible matrices $G_p \in \GL_n(\Q_p)$ for every prime $p$, with $G_p \in \GL_n(\Z_p)$ for almost all $p$. It defines a rational lattice $\Lambda \subset \Q^n$ and a Euclidean norm $\|\cdot\|$ on $\R^n$ by
+\begin{equation}\label{eq:lattice}
+  \Lambda = \{x \in \Q^n : G_p x \in \Z_p^n \text{ for all } p\},
+  \qquad \|x\| = \|G_\infty x\|_2.
+\end{equation}
+Since $D\Z^n \subset \Lambda \subset D^{-1}\Z^n$ for a positive integer $D$, the Chinese remainder theorem identifies $\Lambda \otimes \Z_p$ with $G_p^{-1}\Z_p^n$ at every prime $p$. Let $0 < \lambda_1 \le \lambda_2 \le \dots \le \lambda_n$ be the successive minima of $\Lambda$ with respect to $\|\cdot\|$. At a strict gap $\lambda_k < \lambda_{k+1}$ ($1 \le k \le n-1$), let $E \subset \Q^n$ be the unique rational $k$-dimensional subspace spanned by $\{v \in \Lambda : \|v\| \le \lambda_k\}$, and set $R = \lambda_{k+1}/\lambda_k > 1$.
+
+Write $U = E \cap \Lambda$, $V = \Lambda / U$, and $\cH_E = \Hom_\Z(U, V)$. Equip $E_\R$ with the restricted Euclidean norm from \eqref{eq:lattice}, $\R^n/E_\R$ with the orthogonal-quotient Euclidean norm, and $\Hom_\R(E_\R, \R^n/E_\R) = T_E\Gr(k,n)_\R$ with the resulting operator and Hilbert--Schmidt norms; at each prime $p$, equip $\cH_E \otimes \Q_p$ with the unit ball $\cH_E \otimes \Z_p$. Because $U$ is a saturated direct summand of $\Lambda$, transporting $E$ by $G_v$ identifies these metrics with the standard Grassmannian tangent metrics on $G_v E$.
+
+\begin{theorem}[Quotient Distance Lower Bound]\label{thm:quotient-dist}
+Let $u_1, \dots, u_k \in U$ be linearly independent lattice vectors with $\|u_j\| \le \lambda_k$. For every $v \in \Lambda \setminus U$, its orthogonal projection $v_\perp \in \R^n / E_\R$ satisfies
+\begin{equation}\label{eq:quotient-dist}
+  \|v_\perp\| \ge \lambda_{k+1} - \frac{k}{2}\lambda_k.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Write $v = v_\perp + \sum_{j=1}^k \alpha_j u_j$ with $\alpha_j \in \R$. Let $m_j = \operatorname{round}(\alpha_j) \in \Z$ so that $|\alpha_j - m_j| \le \frac{1}{2}$, and set $w = v - \sum_{j=1}^k m_j u_j \in \Lambda$. Because $v \notin E$ and $\sum m_j u_j \in E$, we have $w \notin E$, hence $\|w\| \ge \lambda_{k+1}$ by definition of the $(k+1)$-st successive minimum. On the other hand, by the triangle inequality,
+\[
+  \lambda_{k+1} \le \|w\| = \left\|v_\perp + \sum_{j=1}^k (\alpha_j - m_j)u_j\right\|
+  \le \|v_\perp\| + \sum_{j=1}^k |\alpha_j - m_j|\,\|u_j\|
+  \le \|v_\perp\| + \frac{k}{2}\lambda_k. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Price of Turning a Short Plane]\label{thm:turning}
+Assume $R = \lambda_{k+1}/\lambda_k > 2k$. Then every nonzero $\varphi \in \cH_E$ has operator norm (and hence Hilbert--Schmidt norm) at least
+\begin{equation}\label{eq:turning}
+  \|\varphi\| \ge R - \frac{k}{2} > \frac{R}{2}.
+\end{equation}
+Moreover, the dual lattice $\cH_E^*$ is spanned over $\Q$ by integral functionals of real norm at most $C_n / R$ for an effective constant $C_n > 0$ depending only on $n$.
+\end{theorem}
+\begin{proof}
+Since $u_1,\dots,u_k$ span $E$ and $\varphi \neq 0$, there is some $j$ with $\varphi(u_j) \neq 0$ in $V = \Lambda/U$. Lifting $\varphi(u_j)$ to $\Lambda \setminus U$ and applying Theorem~\ref{thm:quotient-dist} gives $\|\varphi(u_j)\| \ge \lambda_{k+1} - \frac{k}{2}\lambda_k$. Since $\|\varphi(u_j)\| \le \|\varphi\|\,\|u_j\| \le \|\varphi\|\,\lambda_k$, dividing by $\lambda_k > 0$ yields $\|\varphi\| \ge R - k/2 > R/2$.
+
+For the dual-lattice statement (which also covers small gaps via Minkowski's second theorem), choose $n$ independent lattice vectors of $\Lambda$ achieving $\lambda_1,\dots,\lambda_n$ with the first $k$ spanning $E$; Minkowski's second theorem bounds both the sublattice index and the inverse normalized determinant by effective constants depending only on $n$, yielding a uniform lower bound $c'_n R$ on the first minimum of $\cH_E$. Applying the same normalized-basis cofactor bound to $\cH_E$ itself and multiplying the dual basis functionals by the bounded index yields integral functionals spanning $\cH_E^*$ of real norm at most $C_n / R$.
+\end{proof}
+
+\begin{lemma}[Product Formula for Exterior Turns]\label{lem:product}
+Let $K$ be a number field and let $r \ge 0$ be an integer. For any nonzero vector $b \in \bigwedge^r \Hom_\Q(E,\Q^n/E) \otimes_\Q K$,
+\begin{equation}\label{eq:product}
+  \sum_w n_w \log\|b\|_w \ge r \log R - O_n(1),
+\end{equation}
+where $w$ runs over all places of $K$, $n_w = [K_w:\Q_v]/[K:\Q]$ for $w \mid v$, and $\|\cdot\|_w$ is the induced local exterior norm.
+\end{lemma}
+\begin{proof}
+The $r$-fold exterior products of the spanning integral dual tests from Theorem~\ref{thm:turning} span $(\bigwedge^r \Hom_\Q(E,\Q^n/E))^*$. Pick one functional $\psi$ with $\psi(b) \neq 0$ in $K^\times$. By integrality on the moving lattices, $\|\psi\|_w \le 1$ at every finite place $w$, while $\|\psi\|_w \le C_{n,r} R^{-r}$ at every archimedean place $w$. Applying the product formula $\sum_w n_w \log|\psi(b)|_w = 0$ to $|\psi(b)|_w \le \|\psi\|_w \|b\|_w$ yields \eqref{eq:product}.
+\end{proof}
+
+\begin{proposition}[Exact Two-Dimensional Unimodular Tangent Formula]\label{prop:2d-unimod}
+In dimension $n=2$, let $u = (u_0, u_1) \in \Z^2$ be primitive, completed to a unimodular basis $(u,w)$ with $|u_0 w_1 - u_1 w_0| = 1$. For any $G \in \GL_2(\R)$, the exact orthogonal area satisfies
+\[
+  \|Gu\|_2^2 \|Gw\|_2^2 - \langle Gu, Gw\rangle^2 = (\det G)^2,
+\]
+so the generator of $\cH_{\Q u}$ has exact norm $|\det G| / \|Gu\|_2^2$.
+\end{proposition}
+\begin{proof}
+Direct Lagrange identity: for $G = \bigl(\begin{smallmatrix}a & b\\ c & d\end{smallmatrix}\bigr)$, the left-hand side equals $(ad-bc)^2(u_0 w_1 - u_1 w_0)^2 = (\det G)^2$. Dividing the orthogonal projection norm $|\det G|/\|Gu\|_2$ by $\|Gu\|_2$ gives $|\det G|/\|Gu\|_2^2$.
+\end{proof}
+
+% ==============================================================================
+\section{Arithmetic Scales and the Relative Gap Theorem}
+% ==============================================================================
+
+\subsection{Clocks, Coefficient Codes, and Local Choices}
+
+Fix $m \ge 1$ rational nonzero \emph{clock} coordinates $t = (t_1,\dots,t_m) \in \G^m(\Q)$, a finite set of places $S \ni \infty$, and define
+\begin{equation}\label{eq:clock-accounts}
+  L = \sum_{j=1}^m h(t_j),
+  \qquad
+  N = \sum_{\substack{p \notin S \\ \exists j:\, v_p(t_j) \neq 0}} \log p.
+\end{equation}
+A prime $p \notin S$ is charged at most once regardless of multiplicity; when all $t_j$ are $S$-units (as in Section~\ref{sec:subspace}), $N = 0$.
+
+Fix a finite list of invertible $n \times n$ algebraic matrices $A$ whose entries have collective degree at most $d$ over $\Q$ and projective logarithmic height $H$. For each scalar entry we retain the coefficients of its monic rational minimal polynomial together with an ordered list of all its conjugates (marking the chosen entry); denote this parameter tuple by $a$, whose height is $O_{n,d}(1+H)$. At each place $v$, the local measurement matrix $G_v$ is either the identity or selected from a fixed finite menu of the form
+\begin{equation}\label{eq:menu}
+  G_v = \diag(t^{a_1}, \dots, t^{a_n}) A
+\end{equation}
+with fixed integer exponent vectors $a_i \in \Z^m$ and a local embedding of $A$ into $\GL_n(\Q_v)$.
+
+\begin{lemma}[Initial Height Bound]\label{lem:rough}
+Uniformly in the local choices, the Pl\"ucker height of the short $k$-plane $E$ satisfies $h(E) \le C_0(1 + L + H)$ for an effective constant $C_0$.
+\end{lemma}
+\begin{proof}
+At each place $v$, let $b_v \ge 1$ bound the operator norms of all available matrices and their inverses (at finite $p$, the smallest such power of $p$). Summing over all places via the product formula for the monomial factors and conjugate height bounds for $A$ gives $\sum_v \log b_v \ll 1 + L + H$. With $D = \prod_{p<\infty} b_p$, the lattice satisfies $D\Z^n \subset \Lambda \subset D^{-1}\Z^n$, so $(Db_\infty)^{-1} \le \lambda_1 \le \lambda_n \le Db_\infty$. Clearing denominators of $k$ independent short vectors by $D$ gives integer vectors of Euclidean length at most $D^2 b_\infty^2$, whose exterior product represents $E$ in Pl\"ucker coordinates.
+\end{proof}
+
+\subsection{The Geometric Model and Bounded Velocity After Conditioning}
+
+We invoke OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026}: on any smooth projective integral variety $Y/\Q$ with a reduced geometric normal crossings divisor $D$, a big line bundle $B$, fixed projective height presentations, a fixed degree bound, and any rational $\eta > 0$, one computes a proper closed exceptional locus $W \subsetneq Y$ and an effective constant $C_\eta$ such that every algebraic point $P \in (Y \setminus W)(\overline{\Q})$ of bounded degree satisfies
+\begin{equation}\label{eq:vojta}
+  h_{K_Y + D}(P) \le d(K) + N_S^{(1)}(D, P) + \eta\, h_B(P) + C_\eta,
+  \qquad K = \Q(P),
+\end{equation}
+where $d(K)$ is the normalized logarithmic discriminant.
+
+For our points $P = (a, t, E)$ in the parameter-clock-Grassmannian space, $K = \Q(P)$ is generated by the entries of $A$ and their conjugates, so $[K:\Q] \le d!$ and a primitive linear combination with bounded integer coefficients gives $d(K) \ll 1 + H$. On any integral closed locus $Z$ over $\Q$ in the ambient space, pass to an effective smooth projective model $Y \to \overline{Z}$ resolving the projections to the coefficient compactification, $(\PP^1)^m$, $\Gr(k,n)$, and every transformed plane map $(a,t,E) \mapsto G_v E$ from the finite menu. Take $D$ to be \emph{strictly} the reduced inverse image of the zeros and poles of the clock coordinates $t_1,\dots,t_m$ alone (resolved to geometric normal crossings), and take $B$ to be the pullback of the product ample bundle from the coefficient, clock, and Pl\"ucker factors. By Lemma~\ref{lem:rough} and spreading out away from finitely many primes,
+\begin{equation}\label{eq:model-bounds}
+  h_B(P) \ll 1 + H + L,
+  \qquad
+  N_S^{(1)}(D, P) \le N + O(1).
+\end{equation}
+
+On a smooth dense open of $Z$ of dimension $j$, let $b = \rank da$ generically, choose $b$ spanning coefficient differentials $da_1,\dots,da_b$, let $r = \rank(df|_{\ker da})$ be the generic differential rank of the plane map $f$ restricted to $\ker da$, and complete to $j$ independent rows using $l = j - b - r$ logarithmic clock differentials $d\log t_\nu$. Contracting $\det T_Y(-\log D)_P$ first by the $b$ coefficient rows and then by the $l$ clock rows, and applying $\bigwedge^r df$, defines a nonzero linear map
+\begin{equation}\label{eq:theta}
+  \Theta_P : \det T_Y(-\log D)_P \longrightarrow \bigwedge^r T_E \Gr(k,n).
+\end{equation}
+
+\begin{lemma}[Bounded Velocity After Conditioning]\label{lem:velocity}
+Equip $T_Y(-\log D)$ with a fixed algebraic system of metrics from the model and the target of \eqref{eq:theta} with the moving local Grassmannian metrics of Section~2. Then
+\begin{equation}\label{eq:velocity}
+  \sum_w n_w \log\|\Theta_P\|_w \ll 1 + H,
+\end{equation}
+with implied constants depending only on the locus and model, not on the clocks $t$ or the local choices.
+\end{lemma}
+\begin{proof}
+Crucially, contracting by the $b$ coefficient rows first restricts to $\ker da$, where $dA = 0$. Transporting $df|_{\ker da}$ by the locally selected matrix $G_v = \diag(t^{a_j})A$ gives the derivative of the resolved transformed plane map minus the infinitesimal action of $\diag(\sum_\nu a_{j\nu}\,d\log t_\nu)$ on $G_v E$. Because $dA = 0$ on $\ker da$, no ill-conditioned shear $D_t(dA)A^{-1}D_t^{-1}$ appears. Both the transformed-map differential on $T_Y(-\log D)$ and the logarithmic differentials $d\log t_\nu$ are bounded at $\infty$ and integral at all good primes, with fixed denominators at the remaining finitely many places. Extending each affine coordinate $a_i$ to $\PP^1$ (using $da_i = -a_i^2 d(1/a_i)$ where $|a_i|_w > 1$) bounds the coefficient-contraction cost by $2H + O(1)$. Passing to $\ker da$ incurs no inverse determinant in Euclidean/Hermitian or saturated local lattice metrics, proving \eqref{eq:velocity}.
+\end{proof}
+
+Since $\det T_Y(-\log D)$ is the dual of $\mathcal{O}(K_Y + D)$, applying Lemma~\ref{lem:product} to $\Theta_P(u)$ for a nonzero $K$-rational vector $u \in \det T_Y(-\log D)_P$ and using \eqref{eq:velocity} gives the log-canonical lower bound:
+\begin{equation}\label{eq:log-can-lb}
+  h_{K_Y + D}(P) \ge r \log R - O(1 + H).
+\end{equation}
+
+\subsection{Strong Noetherian Dimension Descent}
+
+\begin{theorem}[Relative Gap Theorem]\label{thm:rel-gap}
+Assume \cite[Theorem~A]{OpenAIVojta2026}. Fix the menu, dimension $n$, degree bound $d$, and $S$. For every rational $\epsilon > 0$, one can compute constants $C, C' \ge 0$ and finitely many locally closed algebraic correspondences from coefficient tuples to $k$-planes, with finite fibres and no reference to the clocks, such that whenever
+\begin{equation}\label{eq:rel-gap}
+  \log R > N + \epsilon L + C(1 + H),
+\end{equation}
+the short plane $E$ lies in the fibre of one of these correspondences and satisfies $h(E) \le C'(1 + H)$.
+\end{theorem}
+\begin{proof}
+We proceed by strong induction on $j = \dim Z$ (formalized in \texttt{relative\_gap\_theorem} in \texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}).
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Case $r = 0$:} The projection of $Z$ to $(\text{coefficients}, \text{planes})$ has the same dimension as its image in coefficient space (by the differential rank criterion in characteristic zero), hence has generically finite fibres over the coefficients. Over an effective dense open of the coefficient image, each affine Pl\"ucker ratio satisfies a nonzero polynomial over the coefficient function field with nonvanishing leading coefficient, giving $h(E) \le C_{\text{fin}}(Z)(1+H)$ by the standard root-height bound. The complement pulls back to finitely many integral loci of dimension strictly less than $j$, handled by the induction hypothesis.
+  \item \textbf{Case $r \ge 1$:} Combining \eqref{eq:vojta}, \eqref{eq:model-bounds}, and \eqref{eq:log-can-lb} with $\eta$ chosen so that $\eta h_B(P) \le \epsilon L + O(1+H)$ yields an effective constant $C_{\text{pos}}(Z,\epsilon)$ and a proper closed exceptional locus $W \subsetneq Y$ such that any point on $Z$ obeying $\log R > N + \epsilon L + C_{\text{pos}}(Z,\epsilon)(1+H)$ must lie in the pushed-down proper closed image of $W$ (or the discarded rank-drop locus). Decomposing into finitely many integral components over $\Q$—all of dimension strictly less than $j$—and invoking the induction hypothesis completes the recursion.
+\end{itemize}
+Taking the maximum of the finitely many constants along the finite recursion tree gives $C$ and $C'$.
+\end{proof}
+
+% ==============================================================================
+\section{Proof of the Effective Multi-Place Subspace Theorem}
+\label{sec:subspace}
+% ==============================================================================
+
+We now assemble the quantitative reduction from \eqref{eq:subspace-ineq} to Theorem~\ref{thm:rel-gap}. Every lemma in this section is formalized verbatim in Stage~2 and Stage~3 of \texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}.
+
+\begin{lemma}[Clipping Preserves the Product Inequality]\label{lem:clip}
+Let $N_0 \ge 1$, $X \ge 1$, $U \ge 0$, $\tau \ge 0$, and $M \ge (N_0 - 1)U + \tau$. If $v_1,\dots,v_{N_0} \in [0, X^U]$ satisfy $\prod_{j=1}^{N_0} v_j \le X^{-\tau}$, then the clipped values $b_j = \max(v_j, X^{-M})$ satisfy $\prod_{j=1}^{N_0} b_j \le X^{-\tau}$.
+\end{lemma}
+\begin{proof}
+If $v_j \ge X^{-M}$ for all $j$, then $b_j = v_j$ and the inequality is unchanged. Otherwise some $b_{j_0} = X^{-M}$, while all remaining $N_0 - 1$ factors satisfy $b_j \le X^U$ (since $-M \le 0 \le U$), so $\prod_j b_j \le X^{-M} (X^U)^{N_0 - 1} = X^{(N_0-1)U - M} \le X^{-\tau}$.
+\end{proof}
+
+\begin{lemma}[Exact Base-$p$ Scaling and Clock Height]\label{lem:scale}
+For any real $p > 1$ and $b > 0$, setting $e = \lfloor -\log b / \log p \rfloor \in \Z$ yields $p^{-1} < p^e b \le 1$. Moreover, if $X \ge 2$ and $X^{-M} \le b \le X^U$, then $|e|\log p \le \max(M,U)\log X + \log p$.
+\end{lemma}
+\begin{proof}
+From $-\frac{\log b}{\log p} - 1 < e \le -\frac{\log b}{\log p}$, multiplying by $\log p > 0$ and exponentiating gives $p^{-1} < p^e b \le 1$. Taking logarithms and substituting $-M\log X \le \log b \le U\log X$ gives $|e\log p| \le \max(M,U)\log X + \log p$.
+\end{proof}
+
+\begin{lemma}[Telescoping Pigeonhole Gap Extraction]\label{lem:pigeonhole}
+Let $n \ge 2$ and let $0 < \lambda_1 \le \lambda_2 \le \dots \le \lambda_n$ be real numbers with $\lambda_1 \le B < \lambda_n$ for some $B > 0$. Then there exists an index $k \in \{1, \dots, n-1\}$ such that
+\begin{equation}\label{eq:pigeonhole}
+  \frac{\lambda_{k+1}}{\lambda_k} \ge \left(\frac{\lambda_n}{B}\right)^{1/(n-1)}
+  \qquad\text{and}\qquad
+  \lambda_{k+1} > B.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Define $\mu_i = \max(B, \lambda_i)$. Then $\mu_1 = B$ and $\mu_n = \lambda_n$, so the telescoping product satisfies $\prod_{k=1}^{n-1} (\mu_{k+1}/\mu_k) = \lambda_n/B$. Hence some $k \in \{1,\dots,n-1\}$ satisfies $\mu_{k+1}/\mu_k \ge (\lambda_n/B)^{1/(n-1)} > 1$. Since $\mu_{k+1} > \mu_k \ge B$, we have $\mu_{k+1} = \lambda_{k+1} > B$ and $\lambda_{k+1}/\lambda_k \ge \mu_{k+1}/\mu_k$, proving \eqref{eq:pigeonhole}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:subspace}]
+Suppose $x \in \Z^n \setminus \{0\}$ satisfies \eqref{eq:subspace-ineq} with $X = \max(2,\|x\|_\infty)$. If $H$ exceeds a sufficiently small fixed multiple of $\log X$, conclusion~(i) already holds. Otherwise, by the bounded-degree coefficient height bound, every local factor satisfies $|L_{v,i}(x)|_v \le X^2$ above an effective threshold $X_0$. Apply Lemma~\ref{lem:clip} with $N_0 = n|S|$, $U = 2$, and $M = 2n|S| + \tau$ to obtain clipped values $b_{v,i} = \max(|L_{v,i}(x)|_v, X^{-M})$ satisfying $\prod_{v,i} b_{v,i} \le X^{-\tau}$.
+
+At $v = \infty$, apply Lemma~\ref{lem:scale} with $p = 2$ to choose $t_{\infty,i} = 2^{e_{\infty,i}}$ with $\frac{1}{2} < t_{\infty,i} b_{\infty,i} \le 1$; at each finite prime $p \in S$, apply Lemma~\ref{lem:scale} to choose $t_{p,i} = p^{-e_{p,i}}$ so that $|t_{p,i}|_p = p^{e_{p,i}}$ satisfies $p^{-1} < |t_{p,i}|_p b_{p,i} \le 1$. Outside $S$, use the identity matrix. Then:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item Every clock coordinate is an $S$-unit, so $N = 0$, and Lemma~\ref{lem:scale} gives total clock height $L \le C_1 \log X$ for an effective constant $C_1 = C_1(n, S, \tau)$.
+  \item At every $p \in S$, $|t_{p,i} L_{p,i}(x)|_p \le |t_{p,i}|_p b_{p,i} \le 1$, so $x \in \Lambda$; at $v = \infty$, $|t_{\infty,i} L_{\infty,i}(x)|_\infty \le 1$, so $\|G_\infty x\|_2 \le \sqrt{n}$, forcing $\lambda_1 \le \sqrt{n}$.
+  \item The Euclidean covolume $\Delta = |\det G_\infty| \prod_{p<\infty} |\det G_p|_p$ satisfies
+  \[
+    \Delta = \left(\prod_{v\in S} |\det A_v|_v\right) \left(\prod_{v\in S}\prod_{i=1}^n |t_{v,i}|_v\right)
+    \ge e^{-C_H(1+H)} \cdot c_S X^\tau,
+  \]
+  where $c_S = 2^{-n}\prod_{p \in S \setminus\{\infty\}} p^{-n} > 0$. Outside a size alternative $\log X \le C_0(1+H)$, we have $\Delta \ge X^{\tau/2}$. By Hadamard's inequality, $\prod_{i=1}^n \lambda_i \ge \Delta$, whence $\lambda_n \ge \Delta^{1/n} \ge X^{\tau/(2n)}$.
+\end{enumerate}
+For $X$ above an effective threshold (so $\lambda_n \ge n$), Lemma~\ref{lem:pigeonhole} with $B = \sqrt{n}$ yields an index $k \in \{1,\dots,n-1\}$ such that
+\[
+  R = \frac{\lambda_{k+1}}{\lambda_k} \ge \left(\frac{X^{\tau/(2n)}}{\sqrt{n}}\right)^{1/(n-1)} \ge X^{\tau/(4n^2)}
+  \qquad\text{and}\qquad
+  \lambda_{k+1} > \sqrt{n} \ge \|G_\infty x\|_2.
+\]
+The second inequality forces $x$ to lie in the unique short rational $k$-plane $E$. Now apply Theorem~\ref{thm:rel-gap} (for each $k \in \{1,\dots,n-1\}$) with $\epsilon = \frac{\tau}{8n^2 C_1} > 0$, obtaining constants $C, C'$ and finitely many finite-fibre correspondences. Setting $C_{\text{tot}} = \max\!\big(C_0,\, \frac{8n^2 C}{\tau} + 1,\, C'\big)$: if $\log X > C_{\text{tot}}(1+H)$, then
+\[
+  \log R \ge \frac{\tau}{4n^2}\log X > \frac{\tau}{8n^2}\log X + C(1+H) \ge N + \epsilon L + C(1+H),
+\]
+so Theorem~\ref{thm:rel-gap} places $E$ on one of the finite-fibre correspondences with $h(E) \le C_{\text{tot}}(1+H)$. For fixed equations, cover the bounded points by their individual lines.
+\end{proof}
+
+% ==============================================================================
+\section{Proof of the Effective Uniform Roth Theorem}
+% ==============================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:roth}]
+Let $\xi \in \R$ be an algebraic irrational of degree $\le d$ and absolute logarithmic height $h(\xi) \ge 0$, and let $(p,q)$ be coprime integers with $q \ge 1$ satisfying $|\xi - p/q| \le q^{-2-\tau}$. By the definition of the absolute logarithmic Weil height, $\log^+\!|\xi| \le [\Q(\xi):\Q]\,h(\xi) \le d\,h(\xi)$, so $|\xi| \le e^{d h(\xi)}$. Let $X = \max(2, |p|, q)$.
+
+Apply Theorem~\ref{thm:subspace} in dimension $n=2$ with $S = \{\infty\}$ and exponent $\tau/2$ to the two independent real algebraic linear forms $L_1(q,p) = p - \xi q$ and $L_2(q,p) = q$ (whose coefficient tuple with $1$ has projective logarithmic height $H = h(\xi)$), obtaining an effective constant $C_{\text{tot}} = C(2, d, \{\infty\}, \tau/2) \ge 0$. Set $C_{d,\tau} = \max(d + 1, C_{\text{tot}})$.
+
+If $\log q \le (d + 1)(1 + h(\xi))$, then \eqref{eq:roth} already holds. Assume therefore that $\log q > (d + 1)(1 + h(\xi))$. Since $|\xi - p/q| \le q^{-2-\tau} \le 1$, we have
+\[
+  |p| \le (|\xi| + 1)q \le (e^{d h(\xi)} + 1)q \le e^{d h(\xi)+1} q \le e^{(d+1)(1+h(\xi))} q < q^2,
+\]
+and $2 < e^2 \le e^{(d+1)(1+h(\xi))} < q \le q^2$, hence $X = \max(2, |p|, q) \le q^2$. Therefore
+\[
+  |L_1(q,p)|\,|L_2(q,p)| = |p - \xi q|\cdot q = q^2\left|\xi - \frac{p}{q}\right| \le q^{-\tau} \le X^{-\tau/2}.
+\]
+By Theorem~\ref{thm:subspace}, either:
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em, itemsep=2pt]
+  \item $\log X \le C_{\text{tot}}(1 + h(\xi))$, in which case $\log q \le \log X \le C_{d,\tau}(1 + h(\xi))$; or
+  \item the nonzero pair $(q,p)$ lies in a proper rational subspace $E \subsetneq \Q^2$ of height $h(E) \le C_{\text{tot}}(1 + h(\xi))$.
+\end{enumerate}
+In case~(ii), a proper nonzero subspace of $\Q^2$ containing $(q,p)$ is uniquely the line $E = \Q(q,p)$. Because $\gcd(|p|, q) = 1$, the projective height of $E$ is identically $h(E) = \log\max(|p|, q) \ge \log q$. Hence $\log q \le h(E) \le C_{\text{tot}}(1 + h(\xi)) \le C_{d,\tau}(1 + h(\xi))$ in both cases. Exponentiating gives $q \le \exp(C_{d,\tau}(1+h(\xi)))$. Finally, for any primitive pair $(q,p)$ satisfying \eqref{eq:subspace-ineq} at a fixed finite set of places $S \ni \infty$ in dimension two, Theorem~\ref{thm:subspace} directly gives either $\log X \le C(1+H)$ or $h(\Q(q,p)) = \log\max(|p|,|q|) \le C(1+H)$, yielding the same height ceiling.
+\end{proof}
+
+% ==============================================================================
+\section{Formal Verification in Lean~4.36.0}
+% ==============================================================================
+
+The accompanying Lean~4.36.0 + Mathlib~v4.36.0 formalization (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}) machine-checks the quantitative lemmas, strong Noetherian dimension descent, Subspace reduction, and Roth specialization with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms. OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026} (together with the model-side geometric bounds \eqref{eq:model-bounds}--\eqref{eq:log-can-lb} and zero-rank root-height dichotomy) is passed as an explicit typed hypothesis structure \texttt{Effective\allowbreak Truncated\allowbreak Vojta\allowbreak Model}. Verification is reproduced from a clean clone by running \texttt{bash scripts/verify.sh} (which checks \texttt{SHA256SUMS}, runs \texttt{lake exe cache get}, \texttt{lake build}, and \texttt{lake env lean Audit.lean}, and compares the output against \texttt{Lean/AXIOM-AUDIT.txt}). A claim-by-claim fidelity map is recorded in \texttt{PROOF-AUDIT.md}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Paper Result} & \textbf{Lean~4.36.0 Declaration (\texttt{EffectiveSubspaceAndRoth.*})} \\
+\midrule
+Theorem~\ref{thm:quotient-dist} (Quotient distance bound) & \nolinkurl{quotient_distance_lower_bound} \\
+Theorem~\ref{thm:turning} (Turning price $\|\varphi\| > R/2$) & \nolinkurl{turning_price_lower_bound} \\
+Proposition~\ref{prop:2d-unimod} (2D unimodular area identity) & \nolinkurl{unimodular_2d_area_identity} \\
+Lemma~\ref{lem:scale} (Base-$p$ scaling \& clock height) & \nolinkurl{exists_base_scale}, \nolinkurl{scale_log_height_bound} \\
+Lemma~\ref{lem:clip} (Clipping preserves product bound) & \nolinkurl{clipped_prod_le} \\
+Covolume \& Hadamard bounds (§\ref{sec:subspace}) & \nolinkurl{scaling_covolume_lower_bound}, \nolinkurl{hadamard_last_minimum} \\
+Lemma~\ref{lem:pigeonhole} (Telescoping pigeonhole gap) & \nolinkurl{pigeonhole_gap_extraction} \\
+Theorem~\ref{thm:rel-gap} (Relative Gap Theorem / descent) & \nolinkurl{relative_gap_theorem} \\
+Theorem~\ref{thm:subspace} (Effective Subspace Theorem) & \nolinkurl{effective_subspace_theorem} \\
+Roth product, coordinate, \& line-height lemmas (§5) & \nolinkurl{roth_forms_product}, \nolinkurl{roth_coord_le_sq}, \nolinkurl{primitive_line_height_ge_log_q} \\
+Theorem~\ref{thm:roth} (Effective Uniform Roth Theorem) & \nolinkurl{effective_uniform_roth}, \nolinkurl{effective_roth_denominator_bound} \\
+\bottomrule
+\end{tabularx}
+\caption{Crosswalk between numbered results in this paper and verified Lean~4.36.0 declarations.}
+\end{table}
+
+% ==============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{OpenAIVojta2026}
+OpenAI,
+\emph{Vojta's conjecture and strong Bombieri--Lang},
+Theorem~A, December~11, 2026,
+\url{https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/build/main.tex}.
+
+\bibitem{Roth1955}
+K.~F.~Roth,
+\emph{Rational approximations to algebraic numbers},
+Mathematika \textbf{2} (1955), 1--20; corrigendum, 168.
+
+\bibitem{Schmidt1972}
+W.~M.~Schmidt,
+\emph{Norm form equations},
+Annals of Mathematics (2) \textbf{96} (1972), 526--551.
+
+\bibitem{Schmidt1980}
+W.~M.~Schmidt,
+\emph{Diophantine Approximation},
+Lecture Notes in Mathematics \textbf{785}, Springer-Verlag, Berlin--Heidelberg--New York, 1980.
+
+\bibitem{Vojta1987}
+P.~Vojta,
+\emph{Diophantine Approximations and Value Distribution Theory},
+Lecture Notes in Mathematics \textbf{1239}, Springer-Verlag, Berlin, 1987.
+
+\bibitem{Vojta1998}
+P.~Vojta,
+\emph{A more general $abc$ conjecture},
+International Mathematics Research Notices \textbf{1998} (1998), no.~21, 1103--1116.
+
+\end{thebibliography}
+
+\end{document}

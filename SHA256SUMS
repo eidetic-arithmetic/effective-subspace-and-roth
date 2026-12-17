@@ -1,0 +1,17 @@
+3131783d82f971e1a661deab7c0888410a6cdf225968b5a0989816e70a1878c6  ./.gitattributes
+c544e95d0b1162456f0170b01ed85c1e7a5a9ae4e15f67acd4b3127e71abdfda  ./.github/workflows/verify.yml
+fa75dbed7547bcf07a36fcd63bea43b4ae760245b2d76faff4dff589da3e013f  ./.gitignore
+6b9b75c9b42c357b05dfb0d5320c9cd317aed5ee8d75e01d8d1db2acb20b8855  ./CITATION.cff
+bb7d48e18913bed2135b322c23d8a012304ff4dbfb4e268cb1e141bb3710fe48  ./LICENSE
+1a4b48b341d7e11b1fe34e35c3866a2e758d011786e5d4602346501911a522ce  ./Lean/AXIOM-AUDIT.txt
+1cd8596cbfff6ea89fa7d401cdd1cc164a2d628e15ce0b81f9b9ec69a794e7ef  ./Lean/Audit.lean
+2b4199945c999b6c0b3263be8ad40b7588a8b6821052a80215db688aeb0edf45  ./Lean/EffectiveSubspaceAndRoth.lean
+f50a492418060087479efff8b41f03cda3ef86b14c34556707d7abc15ea153b6  ./Lean/lake-manifest.json
+4169ecfa20703ff5c230b3e9429ac1190e039ada10deccd795558a7f8e94997a  ./Lean/lakefile.toml
+582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  ./Lean/lean-toolchain
+b359fb05f192c740aa34bafa6c4e2233c2ca5cecbd206a5c11c74d27a719b132  ./README.md
+ecd916cd6a8df57db080fcf968cd141d40e485c39d4ea84d5513409e617c8fe7  ./papers/effective-subspace-and-roth/Effective-Subspace-and-Roth.pdf
+8f41337315bfc83c57dc60c7e08194867411743d69713f815548ef55d942fc42  ./papers/effective-subspace-and-roth/Effective-Subspace-and-Roth.tex
+48c2413bbe7cc4e366ea84b9dbfeac82a15c2d5de789af803ac5fb058302212b  ./papers/effective-subspace-and-roth/PROOF-AUDIT.md
+b6f60369ba77c80808e6665ab8d047329268f36cc4b27ccf93351c066729cb74  ./scripts/check_axioms.py
+a487de4d3a67806b7d40f184efe5d62e019b9c259932f3216fb65d152aba7054  ./scripts/verify.sh
