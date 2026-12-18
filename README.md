@@ -16,21 +16,25 @@ Fix an integer $n \ge 2$, a degree bound $d \ge 1$, a finite set of rational pla
 - **Theorem 1.2 (Effective Uniform Roth Theorem).** Specializing Theorem 1.1 to $n = 2$ and $S = \{\infty\}$ yields an effective constant $C_{d,\tau} > 0$ such that for every real algebraic irrational $\xi$ of degree at most $d$ with absolute logarithmic height $h(\xi) \ge 0$ and every coprime pair $(p, q)$ with $q \ge 1$,
   $$\left\lvert \xi - \frac{p}{q} \right\rvert \le q^{-2-\tau} \quad\Longrightarrow\quad \log q \le C_{d,\tau}\big(1 + h(\xi)\big).$$
 
-The mechanism promotes the dyadic and $p$-adic approximation scales to rational torus coordinates alongside the coefficient parameters and the Grassmannian of short subspaces: turning a short $k$-plane across a successive-minima gap $R = \lambda_{k+1}/\lambda_k$ forces a lower bound on $h_{K_Y + D}$, while the $S$-unit scale coordinates contribute zero truncated prime-support count outside $S$. Strong Noetherian dimension descent terminates in finitely many finite-fibre correspondences independent of the scales.
+The mechanism promotes the dyadic and $p$-adic approximation scales to rational torus coordinates alongside the coefficient parameters and the Grassmannian of short subspaces: turning a short $k$-plane across a successive-minima gap $R = \lambda_{k+1}/\lambda_k$ forces a lower bound on $h_{K_Y + D}$, while the $(S \cup \{2\})$-unit scale coordinates contribute zero truncated prime-support count outside $S' = S \cup \{2\}$. Strong Noetherian dimension descent terminates in finitely many finite-fibre correspondences independent of the scales.
 
 ## Formalization status
 
 | Paper result | Status | Lean declarations |
 | --- | --- | --- |
 | Theorem 2.1 — quotient distance lower bound | Lean | `quotient_distance_lower_bound` |
-| Theorem 2.2 — turning price $\lVert \varphi \rVert > R/2$ | Lean / Paper | `turning_price_lower_bound` (dual-lattice transference on paper) |
+| Theorem 2.2 — turning price $\lVert \varphi \rVert > R/2$ and dual-lattice transference | Lean / Paper | `turning_price_lower_bound`, `dual_functional_norm_bound`, `dual_basis_orthogonality`, `dual_column_norm_le_cofactor`, `quotient_distance_transference`, `dual_basis_transference_bound` (Minkowski's second theorem on paper) |
+| Lemma 2.3 — exterior product formula | Lean / Paper | `exterior_product_formula_lower_bound` (dual-basis existence on paper) |
 | Proposition 2.4 — 2D unimodular area identity | Lean | `unimodular_2d_area_identity` |
-| Lemmas 4.1–4.3 & §4 — clipping, scaling, covolume, Hadamard, pigeonhole | Lean | `clipped_prod_le`, `exists_base_scale`, `scale_log_height_bound`, `scaling_covolume_lower_bound`, `hadamard_last_minimum`, `pigeonhole_gap_extraction` |
-| Theorem 3.3 — Relative Gap Theorem (dimension descent) | Lean | `relative_gap_theorem` (over `EffectiveTruncatedVojtaModel`) |
-| Theorem 1.1 — Effective Multi-Place Subspace Theorem | Lean / Paper | `effective_subspace_theorem` (Stage 2-to-3 lattice bridge on paper) |
+| Eq. (3.5) / §3.2 — splitting-field conjugate-place root-matrix matching | Lean | `splitting_roots_map_multiset`, `conjugate_place_root_matrix_matching`, `conjugate_complex_place_root_matching` |
+| Lemma 3.1 — $S' = S \cup \{2\}$ clock integrality ($N_{S'} = 0$) and place-by-place initial height | Lean / Paper | `prime_power_clock_padicValRat_zero`, `dyadic_clock_padicValRat_zero`, `s_prime_clock_prime_support_zero`, `product_formula_abs_log_sum`, `initial_height_place_bound` |
+| Eq. (3.9) — log-canonical turning assembly | Lean / Paper | `log_canonical_turning_lower_bound` (model bounds and bounded velocity on paper) |
+| Lemmas 4.1–4.3 & §4 — clipping, scaling, covolume, Hadamard, pigeonhole, threshold, and assembled Stage 2 chain | Lean | `clipped_prod_le`, `exists_base_scale`, `scale_log_height_bound`, `scaling_covolume_lower_bound`, `hadamard_last_minimum`, `pigeonhole_gap_extraction`, `gap_threshold_ge_rpow`, `stage2_gap_from_product_inequality` |
+| Theorem 3.4 — Relative Gap Theorem ($r = 0$ Cauchy & finite-fibre cardinality, dimension descent) | Lean / Paper | `cauchy_root_bound`, `zero_rank_finite_fibre_card_bound`, `relative_gap_theorem` (over `EffectiveTruncatedVojtaModel`) |
+| Theorem 1.1 — Effective Multi-Place Subspace Theorem | Lean / Paper | `effective_subspace_theorem` (adelic lattice construction on paper; Stage 2 chain verified) |
 | Theorem 1.2 — Effective Uniform Roth Theorem | Lean / Paper | `roth_forms_product`, `roth_coord_le_sq`, `primitive_line_height_ge_log_q`, `effective_uniform_roth`, `effective_roth_denominator_bound` |
 
-The formalization is built in Lean 4.36.0 with Mathlib v4.36.0. The [axiom audit](Lean/AXIOM-AUDIT.txt) covers 16 declarations, which depend only on `propext`, `Classical.choice`, and `Quot.sound`, with OpenAI's Theorem A and the model-side geometric bounds passed as an explicit typed structure `EffectiveTruncatedVojtaModel` (no custom axioms). See [PROOF-AUDIT.md](papers/effective-subspace-and-roth/PROOF-AUDIT.md) for the exact claim-by-claim fidelity breakdown.
+The formalization is built in Lean 4.36.0 with Mathlib v4.36.0. The [axiom audit](Lean/AXIOM-AUDIT.txt) covers 35 declarations, which depend only on `propext`, `Classical.choice`, and `Quot.sound`. OpenAI's Theorem A together with the algebraic-geometric constructions proved on paper in Sections 2–3 (Minkowski's second theorem for the dual basis, smooth projective resolution, spreading-out bounds, bounded velocity after conditioning, and projective elimination of $V_a^\circ$) enters Lean explicitly as fields of the typed structure `EffectiveTruncatedVojtaModel` (no custom axioms). See [PROOF-AUDIT.md](papers/effective-subspace-and-roth/PROOF-AUDIT.md) for the exact claim-by-claim fidelity breakdown.
 
 ## Reproduce
 

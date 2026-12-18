@@ -55,7 +55,7 @@ We give a self-contained proof of an effective multi-place Subspace Theorem with
   \quad\Longrightarrow\quad
   \log q \le C_{d,\tau}\big(1 + h(\xi)\big),
 \]
-with an effective constant $C_{d,\tau}$ depending only on $d$ and $\tau$. The sole modern external input is OpenAI's effective truncated Vojta inequality (December~11, 2026, Theorem~A). The key geometric mechanism promotes the dyadic and $p$-adic approximation scales to rational torus coordinates alongside the coefficient parameters and the Grassmannian of short subspaces: turning a short subspace across a successive-minima gap $R = \lambda_{k+1}/\lambda_k$ forces a lower bound on the log-canonical height $h_{K_Y+D}$, whereas the scale coordinates contribute negligible truncated prime-support count outside the fixed place set $S$. Noetherian dimension descent on the exceptional loci terminates in finitely many finite-fibre correspondences independent of the scales. Every quantitative step of the reduction---nearest-integer rounding, the turning-price bound, two-dimensional unimodular area identity, clipping, base-$p$ scaling, covolume and Hadamard bounds, telescoping pigeonhole gap extraction, strong dimension descent, and the Roth specialization---is machine-checked in Lean~4.36.0 with Mathlib~v4.36.0 (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}), using only standard Lean axioms.
+with an effective constant $C_{d,\tau}$ depending only on $d$ and $\tau$. The sole modern external input is OpenAI's effective truncated Vojta inequality (December~11, 2026, Theorem~A). The key geometric mechanism promotes the dyadic and $p$-adic approximation scales to rational torus coordinates alongside the coefficient parameters (carrying all minimal-polynomial roots so that every place $w$ of the splitting field $K = \Q(P)$ matches the local matrix on a fixed finite menu) and the Grassmannian of short subspaces: turning a short subspace across a successive-minima gap $R = \lambda_{k+1}/\lambda_k$ forces a lower bound on the log-canonical height $h_{K_Y+D}$, whereas the scale coordinates contribute negligible truncated prime-support count outside the fixed place set $S$. Noetherian dimension descent on the exceptional loci terminates in finitely many finite-fibre correspondences independent of the scales. The accompanying Lean~4.36.0 + Mathlib~v4.36.0 formalization (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}) machine-checks 35 declarations using only standard Lean axioms, covering the Stage~1--2 quantitative lattice geometry, concrete inverse-transpose dual-basis biorthogonality and quotient-distance transference, splitting-field conjugate-place root-matrix matching, dyadic $(S \cup \{2\})$-unit clock integrality ($N_{S'} = 0$), place-by-place initial height, exterior product-formula, clipping, base-$p$ scaling, covolume, Hadamard, and telescoping-pigeonhole lemmas (including the assembled product-to-gap chain), the Cauchy root bound and $r = 0$ Cartesian finite-fibre cardinality bound, the Stage~3 strong Noetherian dimension descent, and the Stage~4 Roth specialization; OpenAI's Theorem~A together with the algebraic-geometric resolution and bounded-velocity bounds proved on paper in Sections~2--3 enter Lean explicitly as fields of the typed hypothesis structure \texttt{EffectiveTruncatedVojtaModel}.
 \end{abstract}
 
 \tableofcontents
@@ -102,7 +102,7 @@ Classical proofs of Roth's theorem \cite{Roth1955} and Schmidt's Subspace Theore
 
 The central obstacle in passing directly from an effective height inequality to the Subspace Theorem is that a linear-form product inequality $\prod_{v,i} |L_{v,i}(x)|_v \le X^{-\tau}$ involves a \emph{continuously varying metric distortion} whose scale grows with $X$. Our proof resolves this in two steps:
 \begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
-  \item \textbf{Put the scale inside the point.} Replace each real distortion factor by a power of $2$ and each $p$-adic factor ($p \in S$) by a power of $p$. The resulting rational torus point $t \in \G^m(\Q)$ has logarithmic height $L(t) = O(\log X)$ while its truncated prime-support contact $N_S^{(1)}(D, P)$ with the torus boundary $\{t_i = 0, \infty\}$ outside $S$ is identically \textbf{zero}.
+  \item \textbf{Put the scale inside the point.} Replace each real distortion factor by a power of $2$ and each $p$-adic factor ($p \in S$) by a power of $p$. The resulting rational torus point $t \in \G^m(\Q)$ has logarithmic height $L(t) = O(\log X)$ while its truncated prime-support contact $N_{S'}^{(1)}(D, P)$ with the torus boundary $\{t_i = 0, \infty\}$ outside $S' = S \cup \{2\}$ is identically \textbf{zero}.
   \item \textbf{Track the short rational plane, not the vector.} A sufficiently large covolume forces a telescoping gap $R = \lambda_{k+1}/\lambda_k \ge X^{\tau/(4n^2)}$ in the successive minima of the distorted lattice, selecting a unique rational $k$-plane $E \in \Gr(k,n)(\Q)$ containing $x$. Turning $E$ infinitesimally while holding the coefficients fixed costs at least $R/2$ in the moving Grassmannian metric (Theorem~\ref{thm:turning}), forcing $h_{K_Y+D}(P) \ge r \log R - O(1+H)$ on every locus of positive relative plane rank $r \ge 1$. Contrasting this with OpenAI's Theorem~A forces $P$ into a strictly lower-dimensional exceptional locus, and Noetherian dimension descent terminates in finitely many finite-fibre correspondences independent of $t$.
 \end{enumerate}
 
@@ -134,28 +134,85 @@ Write $v = v_\perp + \sum_{j=1}^k \alpha_j u_j$ with $\alpha_j \in \R$. Let $m_j
 \]
 \end{proof}
 
-\begin{theorem}[Price of Turning a Short Plane]\label{thm:turning}
-Assume $R = \lambda_{k+1}/\lambda_k > 2k$. Then every nonzero $\varphi \in \cH_E$ has operator norm (and hence Hilbert--Schmidt norm) at least
-\begin{equation}\label{eq:turning}
-  \|\varphi\| \ge R - \frac{k}{2} > \frac{R}{2}.
-\end{equation}
-Moreover, the dual lattice $\cH_E^*$ is spanned over $\Q$ by integral functionals of real norm at most $C_n / R$ for an effective constant $C_n > 0$ depending only on $n$.
+\begin{theorem}[Price of Turning a Short Plane and Dual-Lattice Transference]\label{thm:turning}
+Let $0 < \lambda_1 \le \dots \le \lambda_n$ be the successive minima of $(\Lambda, \|\cdot\|)$ with a strict gap $\lambda_k < \lambda_{k+1}$ and ratio $R = \lambda_{k+1}/\lambda_k > 1$.
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em, itemsep=2pt]
+  \item If $R > 2k$, then every nonzero $\varphi \in \cH_E$ has operator norm (and hence Hilbert--Schmidt norm) at least
+  \begin{equation}\label{eq:turning}
+    \|\varphi\|_{\mathrm{HS}} \ge \|\varphi\|_{\mathrm{op}} \ge R - \frac{k}{2} > \frac{R}{2}.
+  \end{equation}
+  \item For every $R > 1$, the first successive minimum $\mu_1$ of $(\cH_E, \|\cdot\|_{\mathrm{HS}})$ satisfies $\mu_1 \ge c'_n R$ with $c'_n = \omega_n^2 / (n\,4^n)$, where $\omega_n = \pi^{n/2}/\Gamma(\tfrac{n}{2}+1)$ is the volume of the unit Euclidean ball in $\R^n$. Moreover, the dual lattice $\cH_E^* = \Hom_\Z(\cH_E, \Z)$ contains $m = k(n-k)$ linearly independent integral functionals $\psi_1,\dots,\psi_m \in \cH_E^*$ (spanning $\cH_E^* \otimes_\Z \Q$) whose dual Hilbert--Schmidt norms satisfy
+  \begin{equation}\label{eq:dual-bound}
+    \|\psi_a\|_{\mathrm{HS}} \le \frac{C_n}{R}
+    \qquad (1 \le a \le m),
+    \qquad
+    C_n = \max_{1 \le k \le n-1} \frac{\sqrt{k(n-k)}\,4^{k(n-k)}}{\omega_{k(n-k)}^2\,c'_n}.
+  \end{equation}
+\end{enumerate}
 \end{theorem}
 \begin{proof}
-Since $u_1,\dots,u_k$ span $E$ and $\varphi \neq 0$, there is some $j$ with $\varphi(u_j) \neq 0$ in $V = \Lambda/U$. Lifting $\varphi(u_j)$ to $\Lambda \setminus U$ and applying Theorem~\ref{thm:quotient-dist} gives $\|\varphi(u_j)\| \ge \lambda_{k+1} - \frac{k}{2}\lambda_k$. Since $\|\varphi(u_j)\| \le \|\varphi\|\,\|u_j\| \le \|\varphi\|\,\lambda_k$, dividing by $\lambda_k > 0$ yields $\|\varphi\| \ge R - k/2 > R/2$.
+For~(i), let $u_1,\dots,u_k \in U$ be linearly independent with $\|u_j\| \le \lambda_k$. Since $u_1,\dots,u_k$ span $E$ and $\varphi \neq 0$, some $j$ has $\varphi(u_j) \neq 0$ in $V = \Lambda/U$. Lifting $\varphi(u_j)$ to $\Lambda \setminus U$ and applying Theorem~\ref{thm:quotient-dist} gives $\|\varphi(u_j)\| \ge \lambda_{k+1} - \frac{k}{2}\lambda_k$. Since $\|\varphi(u_j)\| \le \|\varphi\|_{\mathrm{op}}\|u_j\| \le \|\varphi\|_{\mathrm{op}}\lambda_k$, dividing by $\lambda_k > 0$ yields $\|\varphi\|_{\mathrm{HS}} \ge \|\varphi\|_{\mathrm{op}} \ge R - k/2 > R/2$.
 
-For the dual-lattice statement (which also covers small gaps via Minkowski's second theorem), choose $n$ independent lattice vectors of $\Lambda$ achieving $\lambda_1,\dots,\lambda_n$ with the first $k$ spanning $E$; Minkowski's second theorem bounds both the sublattice index and the inverse normalized determinant by effective constants depending only on $n$, yielding a uniform lower bound $c'_n R$ on the first minimum of $\cH_E$. Applying the same normalized-basis cofactor bound to $\cH_E$ itself and multiplying the dual basis functionals by the bounded index yields integral functionals spanning $\cH_E^*$ of real norm at most $C_n / R$.
+For~(ii), we first establish the uniform lower bound on $\mu_1$ for all $R > 1$. Choose linearly independent vectors $w_1,\dots,w_n \in \Lambda$ attaining the successive minima $\|w_i\| = \lambda_i$; since $\lambda_k < \lambda_{k+1}$, the vectors $w_1,\dots,w_k$ lie in $U$ and span $E$. Let $\Lambda' = \bigoplus_{i=1}^n \Z w_i \subset \Lambda$ and $I = [\Lambda : \Lambda'] \in \Z_{\ge 1}$. By Minkowski's second theorem \cite[Ch.~VIII, Thm.~I]{Cassels1971} and Hadamard's inequality,
+\[
+  I \cdot \det(\Lambda) = \det(\Lambda') = |\det(w_1,\dots,w_n)| \le \lambda_1\cdots\lambda_n \le \frac{2^n}{\omega_n}\det(\Lambda),
+\]
+so $I \le 2^n/\omega_n$. Let $\widehat{w}_i = w_i/\lambda_i$ (so $\|\widehat{w}_i\| = 1$) and let $W = [\widehat{w}_1\;\cdots\;\widehat{w}_n] \in \GL_n(\R)$ in an orthonormal basis of $(\R^n,\|\cdot\|)$. Then
+\[
+  |\det W| = \frac{\det(\Lambda')}{\lambda_1\cdots\lambda_n} = \frac{I\cdot\det(\Lambda)}{\lambda_1\cdots\lambda_n} \ge \frac{\det(\Lambda)}{\lambda_1\cdots\lambda_n} \ge \frac{\omega_n}{2^n}.
+\]
+Because every column of $W$ has Euclidean norm~$1$, Hadamard's inequality bounds every $(n-1)\times(n-1)$ cofactor of $W$ in absolute value by~$1$. By Cramer's rule, every entry of $W^{-1}$ has absolute value at most $|\det W|^{-1} \le 2^n/\omega_n$, whence $\|W^{-1}\|_{\mathrm{op}} \le \|W^{-1}\|_{\mathrm{HS}} \le n\,2^n/\omega_n$. Now let $v \in \Lambda \setminus U$. Since $Iv \in \Lambda'$, we may write $v = \sum_{i=1}^n \alpha_i w_i$ with $I\alpha_i \in \Z$. Because $v \notin E = \operatorname{span}(w_1,\dots,w_k)$, there exists $i_0 \in \{k+1,\dots,n\}$ with $\alpha_{i_0} \neq 0$, hence $|\alpha_{i_0}| \ge 1/I \ge \omega_n/2^n$. Writing the orthogonal projection onto $E_\R^\perp$ as $v_\perp = v - \sum_{j=1}^k \beta_j w_j = \sum_{j=1}^k (\alpha_j - \beta_j)\lambda_j \widehat{w}_j + \sum_{i=k+1}^n \alpha_i \lambda_i \widehat{w}_i$, the $i_0$-th entry of $W^{-1} v_\perp$ is $\alpha_{i_0}\lambda_{i_0}$. Therefore
+\[
+  \|v_\perp\| \ge \frac{\|W^{-1} v_\perp\|_2}{\|W^{-1}\|_{\mathrm{op}}} \ge \frac{|\alpha_{i_0}|\lambda_{i_0}}{n\,2^n/\omega_n} \ge \frac{\omega_n^2}{n\,4^n}\lambda_{k+1} = c'_n\lambda_{k+1}.
+\]
+For any nonzero $\varphi \in \cH_E$, picking $j \in \{1,\dots,k\}$ with $\varphi(w_j) \neq 0$ in $V$ yields $\|\varphi\|_{\mathrm{HS}} \ge \|\varphi\|_{\mathrm{op}} \ge \|\varphi(w_j)\|/\|w_j\| \ge c'_n \lambda_{k+1}/\lambda_k = c'_n R$. Hence $\mu_1 \ge c'_n R$.
+
+Next apply the same Minkowski-and-cofactor argument to the rank-$m$ Euclidean lattice $\mathcal{L} = (\cH_E, \|\cdot\|_{\mathrm{HS}})$, where $m = k(n-k)$. Let $0 < \mu_1 \le \dots \le \mu_m$ be its successive minima, attained by linearly independent $\varphi_1,\dots,\varphi_m \in \mathcal{L}$, and set $\mathcal{L}' = \bigoplus_{a=1}^m \Z\varphi_a \subset \mathcal{L}$ with index $J = [\mathcal{L} : \mathcal{L}'] \le 2^m/\omega_m$. Let $M = [\widehat{\varphi}_1\;\cdots\;\widehat{\varphi}_m] \in \GL_m(\R)$ be the matrix of normalized vectors $\widehat{\varphi}_a = \varphi_a/\mu_a$ in an orthonormal basis of $(\cH_E \otimes \R, \|\cdot\|_{\mathrm{HS}})$. As above, $|\det M| \ge \omega_m/2^m$ and every $(m-1)\times(m-1)$ cofactor of $M$ has absolute value at most~$1$, so each row of $M^{-1}$ has entries bounded by $2^m/\omega_m$ and therefore Euclidean norm at most $\sqrt{m}\,2^m/\omega_m$. The rows of $M^{-1}$ represent the dual functionals $\widehat{\varphi}_a^*$ satisfying $\widehat{\varphi}_a^*(\widehat{\varphi}_b) = \delta_{ab}$. Setting $\varphi_a^* = \mu_a^{-1}\widehat{\varphi}_a^*$ gives the dual basis $\varphi_a^*(\varphi_b) = \delta_{ab}$ with
+\[
+  \|\varphi_a^*\|_{\mathrm{HS}} = \frac{\|\widehat{\varphi}_a^*\|_{\mathrm{HS}}}{\mu_a} \le \frac{\sqrt{m}\,2^m}{\omega_m\,\mu_1} \le \frac{\sqrt{m}\,2^m}{\omega_m\,c'_n\,R}.
+\]
+Finally define $\psi_a = J\varphi_a^*$ for $1 \le a \le m$. For every $\varphi \in \mathcal{L}$ we have $J\varphi \in \mathcal{L}' = \bigoplus_{b=1}^m \Z\varphi_b$, so $\psi_a(\varphi) = \varphi_a^*(J\varphi) \in \Z$; thus $\psi_a \in \cH_E^*$ is integral. Since $\varphi_1^*,\dots,\varphi_m^*$ form a $\Q$-basis of $(\cH_E \otimes \Q)^*$ and $J \ge 1$, the functionals $\psi_1,\dots,\psi_m$ are linearly independent over $\Q$, and their dual norms satisfy
+\[
+  \|\psi_a\|_{\mathrm{HS}} = J\|\varphi_a^*\|_{\mathrm{HS}} \le \frac{2^m}{\omega_m}\cdot\frac{\sqrt{m}\,2^m}{\omega_m\,c'_n\,R} \le \frac{C_n}{R},
+\]
+proving \eqref{eq:dual-bound}.
 \end{proof}
 
-\begin{lemma}[Product Formula for Exterior Turns]\label{lem:product}
-Let $K$ be a number field and let $r \ge 0$ be an integer. For any nonzero vector $b \in \bigwedge^r \Hom_\Q(E,\Q^n/E) \otimes_\Q K$,
+\begin{lemma}[Product Formula for Exterior Turns Over All Places of $K$]\label{lem:product}
+Let $K/\Q$ be a number field and let $r \ge 0$ be an integer. For each place $w$ of $K$ lying over a place $v$ of $\Q$, equip $W_w := \Hom_\Q(E,\Q^n/E) \otimes_\Q K_w$ and its $r$-th exterior power $\bigwedge^r W_w$ with the local norm $\|\cdot\|_w$ obtained by extending scalars from the rational place metric of \eqref{eq:lattice} at $v$:
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+  \item for every archimedean place $w \mid \infty$ (real or complex), $\|\cdot\|_w$ is the Euclidean/Hermitian extension of the Hilbert--Schmidt inner product on $\Hom_\R(E_\R,\R^n/E_\R)$ induced by $G_\infty \in \GL_n(\R)$, and its induced exterior inner product on $\bigwedge^r W_w$;
+  \item for every finite place $w \mid p$, $\|\cdot\|_w$ is the ultrametric sup norm on $\bigwedge^r W_w$ whose unit ball is the free $\mathcal{O}_{K_w}$-lattice $\bigwedge^r_{\mathcal{O}_{K_w}}(\cH_E \otimes_\Z \mathcal{O}_{K_w})$ induced by $G_p \in \GL_n(\Q_p)$, with $|\cdot|_w$ extending $|\cdot|_p$ on $\Q_p$.
+\end{itemize}
+Then for every nonzero vector $b \in \bigwedge^r \Hom_\Q(E,\Q^n/E) \otimes_\Q K$,
 \begin{equation}\label{eq:product}
-  \sum_w n_w \log\|b\|_w \ge r \log R - O_n(1),
+  \sum_w n_w \log\|b\|_w \ge r \log R - r \log C_n,
 \end{equation}
-where $w$ runs over all places of $K$, $n_w = [K_w:\Q_v]/[K:\Q]$ for $w \mid v$, and $\|\cdot\|_w$ is the induced local exterior norm.
+where $w$ runs over all places of $K$, $n_w = [K_w:\Q_v]/[K:\Q]$ for $w \mid v$, and $C_n$ is the constant of \eqref{eq:dual-bound}.
 \end{lemma}
 \begin{proof}
-The $r$-fold exterior products of the spanning integral dual tests from Theorem~\ref{thm:turning} span $(\bigwedge^r \Hom_\Q(E,\Q^n/E))^*$. Pick one functional $\psi$ with $\psi(b) \neq 0$ in $K^\times$. By integrality on the moving lattices, $\|\psi\|_w \le 1$ at every finite place $w$, while $\|\psi\|_w \le C_{n,r} R^{-r}$ at every archimedean place $w$. Applying the product formula $\sum_w n_w \log|\psi(b)|_w = 0$ to $|\psi(b)|_w \le \|\psi\|_w \|b\|_w$ yields \eqref{eq:product}.
+Note first that at every place $w \mid v$ of $K$ (including all conjugate archimedean and finite places), the metric $\|\cdot\|_w$ is defined by extending scalars from the \emph{single} rational place metric attached to $G_v \in \GL_n(\Q_v)$, never from a Galois conjugate of $G_v$: at $w \mid \infty$, $G_\infty$ identifies $(E_\R,\R^n/E_\R)$ isometrically with $(G_\infty E_\R,\R^n/G_\infty E_\R)$, and extending to $K_w \in \{\R,\C\}$ preserves this isometry; at $w \mid p$, $U \otimes \Z_p$ is a saturated direct summand of $\Lambda \otimes \Z_p = G_p^{-1}\Z_p^n$, so choosing an adapted $\Z_p$-basis of $\Z_p^n$ and extending scalars to $\mathcal{O}_{K_w}$ identifies $\cH_E \otimes_\Z \mathcal{O}_{K_w}$ isometrically with $T_{G_p E}\Gr(k,n)(\mathcal{O}_{K_w})$.
+
+Let $\psi_1,\dots,\psi_m \in \cH_E^*$ ($m = k(n-k)$) be the $\Q$-basis of integral functionals from Theorem~\ref{thm:turning}(ii) with $\|\psi_a\|_{\mathrm{HS}} \le C_n/R$. For each strictly increasing $r$-tuple $I = (a_1 < \dots < a_r) \subset \{1,\dots,m\}$, define the exterior functional $\psi_I = \psi_{a_1} \wedge \cdots \wedge \psi_{a_r} \in \Hom_\Z(\bigwedge^r \cH_E, \Z)$ on pure wedges by
+\[
+  \psi_I(\varphi_1 \wedge \cdots \wedge \varphi_r) = \det\bigl(\psi_{a_s}(\varphi_t)\bigr)_{1 \le s,t \le r}.
+\]
+Because $\psi_1,\dots,\psi_m$ form a $\Q$-basis of $(\cH_E \otimes \Q)^*$, the $\binom{m}{r}$ functionals $\psi_I$ form a $\Q$-basis of $(\bigwedge^r(\cH_E \otimes \Q))^*$, hence a $K$-basis of $(\bigwedge^r(\cH_E \otimes K))^*$. Since $b \neq 0$, there exists an index $I$ such that $\psi_I(b) \in K^\times$.
+\begin{enumerate}[label=\textup{(\arabic*)}, leftmargin=2.0em, itemsep=2pt]
+  \item \emph{Finite places ($w \mid p$).} Since each $\psi_{a_s}$ maps $\cH_E$ into $\Z$, every determinant $\det(\psi_{a_s}(\varphi_t))$ lies in $\Z$, so $\psi_I$ maps $\bigwedge^r_{\mathcal{O}_{K_w}}(\cH_E \otimes_\Z \mathcal{O}_{K_w})$ into $\mathcal{O}_{K_w}$. By ultrametric scaling, $|\psi_I(b)|_w \le \|b\|_w$ for every finite place $w$ of $K$.
+  \item \emph{Archimedean places ($w \mid \infty$).} Under the Hilbert--Schmidt inner product on $W_\infty = \Hom_\R(E_\R,\R^n/E_\R)$, each $\psi_{a_s}$ is represented by a real vector $u_{a_s} \in W_\infty$ with $\|u_{a_s}\|_{\mathrm{HS}} = \|\psi_{a_s}\|_{\mathrm{HS}} \le C_n/R$. Taking the induced Euclidean/Hermitian inner product on $\bigwedge^r(W_\infty \otimes_\R K_w)$ to be conjugate-linear in the first argument (and noting that each $u_{a_s}$ is real), we have $\psi_I(b) = \langle u_{a_1}\wedge\cdots\wedge u_{a_r},\, b\rangle_w$ (since $\langle u_1\wedge\cdots\wedge u_r, v_1\wedge\cdots\wedge v_r\rangle = \det(\langle u_s, v_t\rangle)$). By Cauchy--Schwarz and Hadamard's inequality,
+  \[
+    |\psi_I(b)|_w \le \|u_{a_1}\wedge\cdots\wedge u_{a_r}\|_w\,\|b\|_w \le \left(\prod_{s=1}^r \|u_{a_s}\|_{\mathrm{HS}}\right)\|b\|_w \le C_n^r R^{-r}\,\|b\|_w
+  \]
+  simultaneously for every real and every complex place $w \mid \infty$ of $K$.
+\end{enumerate}
+Since $\psi_I(b) \in K^\times$, the product formula over all places of $K$ gives $\sum_w n_w \log|\psi_I(b)|_w = 0$. Using $\sum_{w \mid \infty} n_w = 1$ together with~(1) and~(2), we obtain
+\begin{align*}
+  0 = \sum_w n_w \log|\psi_I(b)|_w
+  &\le \sum_{w \mid \infty} n_w \bigl(r\log C_n - r\log R + \log\|b\|_w\bigr) + \sum_{w \nmid \infty} n_w \log\|b\|_w \\
+  &= r\log C_n - r\log R + \sum_w n_w \log\|b\|_w,
+\end{align*}
+which rearranges to \eqref{eq:product}. (This product-formula inequality is also formalized as \nolinkurl{exterior_product_formula_lower_bound}.)
 \end{proof}
 
 \begin{proposition}[Exact Two-Dimensional Unimodular Tangent Formula]\label{prop:2d-unimod}
@@ -183,17 +240,27 @@ Fix $m \ge 1$ rational nonzero \emph{clock} coordinates $t = (t_1,\dots,t_m) \in
 \end{equation}
 A prime $p \notin S$ is charged at most once regardless of multiplicity; when all $t_j$ are $S$-units (as in Section~\ref{sec:subspace}), $N = 0$.
 
-Fix a finite list of invertible $n \times n$ algebraic matrices $A$ whose entries have collective degree at most $d$ over $\Q$ and projective logarithmic height $H$. For each scalar entry we retain the coefficients of its monic rational minimal polynomial together with an ordered list of all its conjugates (marking the chosen entry); denote this parameter tuple by $a$, whose height is $O_{n,d}(1+H)$. At each place $v$, the local measurement matrix $G_v$ is either the identity or selected from a fixed finite menu of the form
+Fix a finite list of invertible $n \times n$ algebraic matrices $A^{(v)} \in \GL_n(\Q_v)$ ($v \in S$) whose entries have collective degree at most $d$ over $\Q$ and projective logarithmic height $H$. For each scalar entry $\alpha$ in this list, let $P_\alpha(X) \in \Q[X]$ be its monic rational minimal polynomial (of degree $d_\alpha \le d$, separable because $\operatorname{char}\Q = 0$), and retain both the rational coefficients of $P_\alpha(X)$ and an ordered tuple $(\beta_{\alpha,1},\dots,\beta_{\alpha,d_\alpha})$ of \emph{all} roots of $P_\alpha(X)$ in $\overline{\Q}$. Denote the resulting parameter tuple by $a$. Every conjugate $\beta_{\alpha,s}$ has absolute Weil height $h(\beta_{\alpha,s}) = h(\alpha) \le H$, and the coefficients of $P_\alpha(X)$ are elementary symmetric polynomials in $(\beta_{\alpha,1},\dots,\beta_{\alpha,d_\alpha})$, so $h(a) \ll_{n,d,S} 1 + H$. At each place $v$, the local measurement matrix $G_v \in \GL_n(\Q_v)$ is either the identity or selected from a fixed finite menu of the form
 \begin{equation}\label{eq:menu}
-  G_v = \diag(t^{a_1}, \dots, t^{a_n}) A
+  G_v = \diag(t^{\mathbf{m}_v}) A^{(v)} = \diag(t^{m_{v,1}}, \dots, t^{m_{v,n}}) A^{(v)}
 \end{equation}
-with fixed integer exponent vectors $a_i \in \Z^m$ and a local embedding of $A$ into $\GL_n(\Q_v)$.
+with fixed integer exponent vectors $m_{v,j} \in \Z^m$ and the local algebraic matrix $A^{(v)} \in \GL_n(\Q_v)$.
 
 \begin{lemma}[Initial Height Bound]\label{lem:rough}
-Uniformly in the local choices, the Pl\"ucker height of the short $k$-plane $E$ satisfies $h(E) \le C_0(1 + L + H)$ for an effective constant $C_0$.
+Uniformly in the local choices, the Pl\"ucker height of the short $k$-plane $E$ satisfies $h(E) \le C_0(1 + L + H)$ for an effective constant $C_0 = C_0(n, d, S, \text{menu})$.
 \end{lemma}
 \begin{proof}
-At each place $v$, let $b_v \ge 1$ bound the operator norms of all available matrices and their inverses (at finite $p$, the smallest such power of $p$). Summing over all places via the product formula for the monomial factors and conjugate height bounds for $A$ gives $\sum_v \log b_v \ll 1 + L + H$. With $D = \prod_{p<\infty} b_p$, the lattice satisfies $D\Z^n \subset \Lambda \subset D^{-1}\Z^n$, so $(Db_\infty)^{-1} \le \lambda_1 \le \lambda_n \le Db_\infty$. Clearing denominators of $k$ independent short vectors by $D$ gives integer vectors of Euclidean length at most $D^2 b_\infty^2$, whose exterior product represents $E$ in Pl\"ucker coordinates.
+At each place $v$ of $\Q$, write $G_v = D_v A^{(v)}$ (with $A^{(v)} = I_n$ outside $S$, and $D_v = I_n$ whenever $G_v = I_n$). Let $b_\infty \ge 1$ bound $\max(\|G_\infty\|_{\mathrm{op}}, \|G_\infty^{-1}\|_{\mathrm{op}}, 1)$ at $v = \infty$, and at each finite prime $p$ let $b_p = p^{k_p} \ge 1$ be the smallest power of $p$ bounding $\max(\|G_p\|_p, \|G_p^{-1}\|_p, 1)$ (in the $\Q_p$-sup operator norm, which already takes values in $p^\Z$, so no rounding loss occurs). We claim that $\sum_v \log b_v \ll_{n,d,S} 1 + L + H$:
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+  \item \emph{Diagonal monomial factors:} Since $D_v = \diag(t^{m_{v,1}},\dots,t^{m_{v,n}})$ has exponents bounded by a constant $C_{\mathrm{menu}}$, at every place $v$ we have $\log^+\|D_v\|_v, \log^+\|D_v^{-1}\|_v \le C_{\mathrm{menu}}\sum_{\nu=1}^m |\log|t_\nu|_v|$. By the product formula $\sum_v \log|t_\nu|_v = 0$, we have $\sum_v |\log|t_\nu|_v| = 2\sum_v \log^+|t_\nu|_v = 2h(t_\nu)$, so the diagonal contribution sums over all places $v$ to at most $2C_{\mathrm{menu}} L$.
+  \item \emph{Algebraic coefficient factors:} Let $K = \Q(a)$ be the splitting field of all $P_\alpha(X)$, of bounded degree $[K:\Q] \le D_0$. Each entry $\alpha \in \Q_v$ of $A^{(v)}$ coincides with $\iota_w(\beta)$ for a root coordinate $\beta$ in $a$ and any place $w \mid v$ of $K$, whence $\log^+|\alpha|_v \le [K:\Q]\cdot n_w \log^+|\beta|_w$ and summing over $v \in S$ yields $\sum_{v \in S}\log^+\|A^{(v)}\|_v \ll_{n,d,S} 1 + H$. For $(A^{(v)})^{-1} = (\det A^{(v)})^{-1}\operatorname{adj}(A^{(v)})$, each entry of $\operatorname{adj}(A^{(v)})$ is an $(n-1)\times(n-1)$ minor of height $\ll_n 1 + H$, while $\det A^{(v)} \in K^\times$ is nonzero of height $\ll_n 1 + H$; by the product formula $\log^+|(\det A^{(v)})^{-1}|_v \le [K:\Q]\,h(\det A^{(v)}) \ll_{n,d} 1 + H$.
+\end{itemize}
+Combining submultiplicativity $\|G_v^{\pm 1}\|_v \le \|D_v^{\pm 1}\|_v \|(A^{(v)})^{\pm 1}\|_v$ gives $\sum_v \log b_v \ll_{n,d,S} 1 + L + H$.
+
+Set $D = \prod_{p < \infty} b_p \in \Z_{\ge 1}$. For every prime $p$, $\|G_p\|_p \le b_p$ and $\|G_p^{-1}\|_p \le b_p$ imply $b_p \Z_p^n \subset G_p^{-1}\Z_p^n \subset b_p^{-1}\Z_p^n$, so $\Lambda = \Q^n \cap \bigcap_p G_p^{-1}\Z_p^n$ satisfies $D\Z^n \subset \Lambda \subset D^{-1}\Z^n$. In particular, the $n$ vectors $De_1,\dots,De_n \in \Lambda$ have $\|De_i\| = \|G_\infty(De_i)\|_2 \le Db_\infty$, whence $\lambda_k \le \lambda_n \le Db_\infty$. Choosing $k$ linearly independent vectors $u_1,\dots,u_k \in U = E \cap \Lambda$ with $\|u_j\| \le \lambda_k \le Db_\infty$, the cleared vectors $Du_j \in \Z^n$ are linearly independent integer vectors in $E$ with ordinary Euclidean norm $\|Du_j\|_2 = D\|G_\infty^{-1}(G_\infty u_j)\|_2 \le Db_\infty \|u_j\| \le D^2 b_\infty^2$. Their exterior product $w = (Du_1)\wedge\cdots\wedge(Du_k) \in \bigwedge^k \Z^n \setminus \{0\}$ is an integral Pl\"ucker representative of $E$, whose coordinates are bounded in absolute value by $\|w\|_2 \le \prod_{j=1}^k \|Du_j\|_2 \le (D^2 b_\infty^2)^k$ by Hadamard's inequality. Passing to the primitive integral representative can only decrease the maximum coordinate, so
+\[
+  h(E) \le 2k(\log D + \log b_\infty) = 2k\sum_v \log b_v \ll_{n,d,S} 1 + L + H. \qedhere
+\]
 \end{proof}
 
 \subsection{The Geometric Model and Bounded Velocity After Conditioning}
@@ -203,34 +270,102 @@ We invoke OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIV
   h_{K_Y + D}(P) \le d(K) + N_S^{(1)}(D, P) + \eta\, h_B(P) + C_\eta,
   \qquad K = \Q(P),
 \end{equation}
-where $d(K)$ is the normalized logarithmic discriminant.
+where $d(K) = [K:\Q]^{-1}\log|\operatorname{Disc}(\mathcal{O}_K)|$ is the normalized logarithmic discriminant.
 
-For our points $P = (a, t, E)$ in the parameter-clock-Grassmannian space, $K = \Q(P)$ is generated by the entries of $A$ and their conjugates, so $[K:\Q] \le d!$ and a primitive linear combination with bounded integer coefficients gives $d(K) \ll 1 + H$. On any integral closed locus $Z$ over $\Q$ in the ambient space, pass to an effective smooth projective model $Y \to \overline{Z}$ resolving the projections to the coefficient compactification, $(\PP^1)^m$, $\Gr(k,n)$, and every transformed plane map $(a,t,E) \mapsto G_v E$ from the finite menu. Take $D$ to be \emph{strictly} the reduced inverse image of the zeros and poles of the clock coordinates $t_1,\dots,t_m$ alone (resolved to geometric normal crossings), and take $B$ to be the pullback of the product ample bundle from the coefficient, clock, and Pl\"ucker factors. By Lemma~\ref{lem:rough} and spreading out away from finitely many primes,
+\paragraph{Parameter stratification, splitting field, and discriminant bound.}
+For our points $P = (a, t, E)$ in the parameter--clock--Grassmannian space, both $t \in \G^m(\Q)$ and $E \in \Gr(k,n)(\Q)$ are $\Q$-rational, so $K = \Q(P) = \Q(a)$ is the Galois splitting field over $\Q$ of all entry minimal polynomials $P_\alpha(X)$, of degree $[K:\Q] \le D_0$ bounded effectively in terms of $(n, d, |S|)$ (and $[K:\Q] \le d!$ under a collective degree bound $d$). To bound $d(K)$, observe that two distinct embeddings $\sigma \neq \tau : K \hookrightarrow \C$ coincide on a proper hyperplane in the space of integer coefficient vectors $c$ for $\theta = \sum c_j a_j$; since there are at most $\binom{D_0}{2}$ such pairs, a finite grid $c_j \in \{0,1,\dots,\binom{D_0}{2}\}$ contains a primitive element $\theta \in K$ with $K = \Q(\theta)$ and $h(\theta) \ll_{n,d,S} 1 + H$. Multiplying $\theta$ by the positive leading integer coefficient $q_0$ of its primitive integral minimal polynomial $P_{\mathrm{prim}}$ yields an algebraic integer $\tilde{\theta} = q_0\theta \in \mathcal{O}_K$; by Mahler's measure identity, $q_0 \le M(P_{\mathrm{prim}}) = \exp([K:\Q]\,h(\theta))$, so $h(q_0) \le D_0 h(\theta)$ and hence $h(\tilde{\theta}) \le (D_0 + 1)h(\theta) \ll_{n,d,S} 1 + H$. Since $\Z[\tilde{\theta}] \subset \mathcal{O}_K$, the squared-index relation gives $|\operatorname{Disc}(\mathcal{O}_K)| \le |\operatorname{Disc}(\Z[\tilde{\theta}])| = \prod_{\sigma \neq \tau}|\sigma(\tilde{\theta}) - \tau(\tilde{\theta})|$, whence
+\begin{equation}\label{eq:disc-bound}
+  d(K) = \frac{1}{[K:\Q]}\log|\operatorname{Disc}(\mathcal{O}_K)| \ll_{n,d,S} 1 + H.
+\end{equation}
+
+Because each minimal polynomial $P_\alpha(X)$ is separable, its roots $(\beta_{\alpha,1},\dots,\beta_{\alpha,d_\alpha})$ are pairwise distinct (indexing a separate ordered root tuple for each matrix entry slot $(v,i,j)$). Partition the ambient parameter space into finitely many locally closed $\Q$-strata according to: (i)~distinctness of the root coordinates of each minimal polynomial, and (ii)~the subset $\mathcal{C}$ of root-index matrices $\mathbf{c}$ (selecting for each slot $(v,i,j)$ one coordinate from its root tuple) for which the $n \times n$ matrix $A_{\mathbf{c}}$ assembled from the corresponding root coordinates is invertible ($\det A_{\mathbf{c}} \neq 0$). Crucially, for \emph{every} place $w$ of $K$ lying over any rational place $v$ (including all conjugate embeddings $\iota_w : K \hookrightarrow \overline{\Q}_v$), because $P_\alpha(X) \in \Q[X]$ has rational coefficients, $\iota_w$ maps the root tuple $(\beta_{\alpha,1},\dots,\beta_{\alpha,d_\alpha})$ bijectively onto all roots of $P_\alpha(X)$ in $\overline{\Q}_v$. Since every entry of the chosen local matrix $A^{(v)} \in \GL_n(\Q_v)$ is a root of its minimal polynomial in $\Q_v \subset \overline{\Q}_v$, there exists a \emph{unique} root-index matrix $\mathbf{c}_w \in \mathcal{C}$ such that
+\begin{equation}\label{eq:root-match}
+  \iota_w(A_{\mathbf{c}_w}) = A^{(v)} \in \GL_n(\Q_v)
+\end{equation}
+\emph{identically} (not merely a Galois conjugate of $A^{(v)}$; moreover $\det A_{\mathbf{c}_w} \neq 0$ because $\iota_w(\det A_{\mathbf{c}_w}) = \det A^{(v)} \neq 0$).
+
+\paragraph{Smooth projective model and model bounds.}
+Let $Z$ be any integral closed $\Q$-subvariety of $(\text{stratum}) \times \G^m \times \Gr(k,n)$, and let $\overline{Z}$ be its Zariski closure inside $\overline{\mathcal{A}} \times (\PP^1)^m \times \Gr(k,n)$ (compactifying each affine coordinate of $a$ in $\PP^1$). For every exponent tuple $\mathbf{m}$ from the finite menu and every invertible root-selection $\mathbf{c} \in \mathcal{C}$ on the stratum, we have a rational map $\Phi_{\mathbf{m},\mathbf{c}} : \overline{Z} \dashrightarrow \Gr(k,n)$ given on $Z$ by $(a,t,E) \mapsto \diag(t^{\mathbf{m}}) A_{\mathbf{c}} E$. Passing to the joint graph closure of all finitely many maps $\Phi_{\mathbf{m},\mathbf{c}}$ and applying effective resolution of singularities in characteristic zero yields an effective smooth projective birational morphism $\pi : Y \to \overline{Z}$ over $\Q$ such that:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.0em, itemsep=2pt]
+  \item the projections to $\overline{\mathcal{A}}$, $(\PP^1)^m$, $\Gr(k,n)$, and every transformed-plane map $\widetilde{\Phi}_{\mathbf{m},\mathbf{c}} : Y \to \Gr(k,n)$ ($(\mathbf{m},\mathbf{c})$ in the finite menu) are regular morphisms on $Y$;
+  \item the divisor $D := \bigl(\pi^{-1}(\bigcup_{\nu=1}^m \{t_\nu = 0, \infty\})\bigr)_{\mathrm{red}}$---\emph{strictly} the reduced inverse image of the zeros and poles of the clock coordinates $t_1,\dots,t_m$ alone---has geometric normal crossings on $Y$.
+\end{enumerate}
+(Any point of $Z$ lying in the proper closed locus where $\pi$ fails to be an isomorphism is pushed down to strictly smaller dimension and handed to the induction hypothesis.) Take $B = \pi^*\bigl(\mathcal{O}_{\overline{\mathcal{A}}}(1) \boxtimes \mathcal{O}_{(\PP^1)^m}(1) \boxtimes \mathcal{O}_{\Gr(k,n)}(1)\bigr)$, where $\mathcal{O}_{\overline{\mathcal{A}}}(1)$ and $\mathcal{O}_{(\PP^1)^m}(1)$ denote the exterior tensor products of $\mathcal{O}_{\PP^1}(1)$ across the respective $\PP^1$ factors and $\mathcal{O}_{\Gr(k,n)}(1)$ is the Pl\"ucker bundle. Since $\pi : Y \to \overline{Z}$ is birational and the product bundle is ample on $\overline{Z}$, $B$ is nef and big on $Y$.
+
+\begin{lemma}[Model Height and Truncated Counting Bounds]\label{lem:model-bounds}
+With $(Y, D, B)$ as above, every point $P = (a, t, E) \in (Y \setminus D)(K)$ arising from a measurement satisfies
 \begin{equation}\label{eq:model-bounds}
-  h_B(P) \ll 1 + H + L,
+  h_B(P) \ll_Y 1 + H + L,
   \qquad
-  N_S^{(1)}(D, P) \le N + O(1).
+  N_S^{(1)}(D, P) \le N + O_Y(1).
 \end{equation}
-
-On a smooth dense open of $Z$ of dimension $j$, let $b = \rank da$ generically, choose $b$ spanning coefficient differentials $da_1,\dots,da_b$, let $r = \rank(df|_{\ker da})$ be the generic differential rank of the plane map $f$ restricted to $\ker da$, and complete to $j$ independent rows using $l = j - b - r$ logarithmic clock differentials $d\log t_\nu$. Contracting $\det T_Y(-\log D)_P$ first by the $b$ coefficient rows and then by the $l$ clock rows, and applying $\bigwedge^r df$, defines a nonzero linear map
-\begin{equation}\label{eq:theta}
-  \Theta_P : \det T_Y(-\log D)_P \longrightarrow \bigwedge^r T_E \Gr(k,n).
-\end{equation}
-
-\begin{lemma}[Bounded Velocity After Conditioning]\label{lem:velocity}
-Equip $T_Y(-\log D)$ with a fixed algebraic system of metrics from the model and the target of \eqref{eq:theta} with the moving local Grassmannian metrics of Section~2. Then
-\begin{equation}\label{eq:velocity}
-  \sum_w n_w \log\|\Theta_P\|_w \ll 1 + H,
-\end{equation}
-with implied constants depending only on the locus and model, not on the clocks $t$ or the local choices.
 \end{lemma}
 \begin{proof}
-Crucially, contracting by the $b$ coefficient rows first restricts to $\ker da$, where $dA = 0$. Transporting $df|_{\ker da}$ by the locally selected matrix $G_v = \diag(t^{a_j})A$ gives the derivative of the resolved transformed plane map minus the infinitesimal action of $\diag(\sum_\nu a_{j\nu}\,d\log t_\nu)$ on $G_v E$. Because $dA = 0$ on $\ker da$, no ill-conditioned shear $D_t(dA)A^{-1}D_t^{-1}$ appears. Both the transformed-map differential on $T_Y(-\log D)$ and the logarithmic differentials $d\log t_\nu$ are bounded at $\infty$ and integral at all good primes, with fixed denominators at the remaining finitely many places. Extending each affine coordinate $a_i$ to $\PP^1$ (using $da_i = -a_i^2 d(1/a_i)$ where $|a_i|_w > 1$) bounds the coefficient-contraction cost by $2H + O(1)$. Passing to $\ker da$ incurs no inverse determinant in Euclidean/Hermitian or saturated local lattice metrics, proving \eqref{eq:velocity}.
+By functoriality of Weil heights for $B = \pi^*(\mathcal{O}_{\overline{\mathcal{A}}}(1) \boxtimes \mathcal{O}_{(\PP^1)^m}(1) \boxtimes \mathcal{O}_{\Gr(k,n)}(1))$, we have
+\[
+  h_B(P) = h(a) + \sum_{\nu=1}^m h(t_\nu) + h(E) + O_Y(1) \ll_Y (1 + H) + L + (1 + L + H) \ll_Y 1 + H + L
+\]
+using $h(a) \ll 1 + H$ and Lemma~\ref{lem:rough}. For the truncated counting function, spread out $(Y, D)$ and the clock morphisms $t_\nu : Y \to \PP^1$ to a smooth projective model $(\mathcal{Y}, \mathcal{D})$ over $\Z[1/M_Y]$ (for an effective integer $M_Y \ge 1$ depending only on $Y$) on which the set-theoretic identity $\mathcal{D} = \bigcup_{\nu=1}^m (t_\nu^{-1}(0) \cup t_\nu^{-1}(\infty))$ holds over $\Z[1/M_Y]$. At any finite place $w$ of $K$ lying over a rational prime $p \notin S$ with $p \nmid M_Y$, the closure of $P$ in $\mathcal{Y}(\mathcal{O}_{K_w})$ meets $\mathcal{D}$ if and only if some $t_\nu$ reduces to $0$ or $\infty$ modulo $\mathfrak{p}_w$, i.e., $v_w(t_\nu) \neq 0$. Because $t_\nu \in \Q^\times$, this holds if and only if $v_p(t_\nu) \neq 0$. Each such prime $p \notin S$ contributes to $N_S^{(1)}(D, P)$ at most
+\begin{align*}
+  \sum_{w \mid p} \min\bigl(1, \operatorname{ord}_w(P, \mathcal{D})\bigr)\frac{\log|\kappa(w)|}{[K:\Q]}
+  &\le \frac{1}{[K:\Q]}\sum_{w \mid p} f(w/p)\log p \\
+  &\le \frac{1}{[K:\Q]}\sum_{w \mid p} e(w/p)f(w/p)\log p
+  = \log p,
+\end{align*}
+independent of multiplicity and counted once across all $\nu$. Meanwhile, the finitely many bad primes $p \mid M_Y$ contribute at most $\sum_{p \mid M_Y} \log p = O_Y(1)$. Summing over all $p \notin S$ yields $N_S^{(1)}(D, P) \le N + O_Y(1)$.
 \end{proof}
 
-Since $\det T_Y(-\log D)$ is the dual of $\mathcal{O}(K_Y + D)$, applying Lemma~\ref{lem:product} to $\Theta_P(u)$ for a nonzero $K$-rational vector $u \in \det T_Y(-\log D)_P$ and using \eqref{eq:velocity} gives the log-canonical lower bound:
+\paragraph{Conditioned exterior differential map.}
+On the smooth dense open $Z^{\mathrm{sm}} \subset Y \setminus D$ of dimension $j = \dim Z$, let $b = \rank(da)$ at the generic point (using affine coordinates of $a$), and select $b$ coordinate differentials $da_1,\dots,da_b$ spanning the row space of $da$ generically. Let $r = \rank(df|_{\ker da})$ be the generic differential rank of the plane projection $f : Z \to \Gr(k,n)$ restricted to $\ker da$, and set $l = j - b - r$. Because the coordinates $(a, t, E)$ embed $Z$, there exist $l$ logarithmic clock differentials $d\log t_{\nu_1},\dots,d\log t_{\nu_l}$ that complete $da_1,\dots,da_b$ and $r$ rows of $df$ to $j$ generically linearly independent $1$-forms on $Z$. Discard the proper closed locus where any of these ranks drops (handing its components to the induction hypothesis).
+
+At any point $P \in Z^{\mathrm{sm}}(K)$ outside this rank-drop locus, define the linear map
+\begin{equation}\label{eq:theta}
+  \Theta_P : \det T_Y(-\log D)_P \longrightarrow \bigwedge^r T_E \Gr(k,n) \otimes_\Q K
+\end{equation}
+by first contracting $\omega \in \bigwedge^j T_Y(-\log D)_P$ with $\alpha_{\mathrm{coeff}} = da_1 \wedge \cdots \wedge da_b$, then contracting with $\alpha_{\mathrm{clock}} = d\log t_{\nu_1} \wedge \cdots \wedge d\log t_{\nu_l}$, and finally applying $\bigwedge^r(df|_{\ker da})$. Contracting first by $da_1 \wedge \cdots \wedge da_b$ lands in $\bigwedge^{j-b}(\ker da)_P$ (as seen in any basis of $T_Y(-\log D)_P$ whose first $j-b$ vectors span $(\ker da)_P$), and subsequent contraction by $\alpha_{\mathrm{clock}}$ lands in $\bigwedge^r(\ker da)_P$. Pairing $\Theta_P(\omega)$ with the wedge of the $r$ chosen independent rows of $df$ produces the nonzero $j \times j$ maximal minor times $\omega$, so $\Theta_P \neq 0$.
+
+\begin{lemma}[Bounded Velocity After Conditioning at All Places of $K$]\label{lem:velocity}
+Equip $T_Y(-\log D)$ with a fixed algebraic system of metrics from the model $Y$ and the target of \eqref{eq:theta} with the local moving Grassmannian metrics of Lemma~\ref{lem:product} at every place $w$ of $K$. Then
+\begin{equation}\label{eq:velocity}
+  \sum_w n_w \log\|\Theta_P\|_w \ll_Y 1 + H,
+\end{equation}
+with implied constants depending only on the fixed locus and model $Y$, not on the clocks $t$, the point $P$, or the local choices.
+\end{lemma}
+\begin{proof}
+Fix an arbitrary place $w$ of $K$ lying over a rational place $v$ of $\Q$ (real, complex, or finite; chosen or conjugate). We bound the local operator norm $\|\Theta_P\|_w$ by tracking the four steps in its definition:
+\begin{enumerate}[label=\textup{(\arabic*)}, leftmargin=2.0em, itemsep=2pt]
+  \item \emph{Coefficient contraction $\iota_{da_1\wedge\cdots\wedge da_b}$.} Each affine coordinate $a_i$ extends to a regular morphism $a_i : Y \to \PP^1$. Where $|a_i(P)|_w \le 1$, work in the standard chart $z = a_i$ on $\PP^1$: $da_i = a_i^*(dz)$ has norm $\|da_i\|_w \le C_w(Y)$ on $T_Y(-\log D)_P$ (with $C_w(Y) = 1$ for every finite place $w \nmid M_Y$ outside the fixed finite set of bad primes of the model, and a fixed constant $C_\infty(Y)$ at $w \mid \infty$). Where $|a_i(P)|_w > 1$, work in the complementary chart $u = 1/a_i$ (where $|u(P)|_w < 1$): since $da_i = -a_i^2\,du$, we obtain $\|da_i\|_w \le |a_i(P)|_w^2\,C_w(Y)$. Hence for every place $w$ of $K$,
+  \[
+    \|\iota_{da_1\wedge\cdots\wedge da_b}\|_w \le C_w^{(1)}(Y)\prod_{i=1}^b \max\bigl(1, |a_i(P)|_w\bigr)^2,
+  \]
+  with $C_w^{(1)}(Y) = 1$ for all $w \nmid M_Y\infty$.
+  \item \emph{Logarithmic clock contraction $\iota_{d\log t_{\nu_1}\wedge\cdots\wedge d\log t_{\nu_l}}$.} Because $D$ contains the full reduced divisor of zeros and poles of every clock coordinate $t_\nu$, each $d\log t_\nu$ is a global section of $\Omega^1_Y(\log D) = T_Y(-\log D)^\vee$. Therefore $\|\iota_{d\log t_{\nu_1}\wedge\cdots\wedge d\log t_{\nu_l}}\|_w \le C_w^{(2)}(Y)$ uniformly in $P$ and $t$, with $C_w^{(2)}(Y) = 1$ for all $w \nmid M_Y\infty$.
+  \item \emph{Restriction to $\ker da$ without distortion.} For any subspace $U_w \subset T_Y(-\log D)_P \otimes_K K_w$, the inclusion $\bigwedge^r U_w \hookrightarrow \bigwedge^r(T_Y(-\log D)_P \otimes_K K_w)$ is an isometry: at $w \mid \infty$ this follows by completing an orthonormal basis of $U_w$ to an orthonormal basis of the ambient space, and at finite $w$ it follows by completing a saturated $\mathcal{O}_{K_w}$-basis of $U_w \cap \mathcal{T}_w$ to an $\mathcal{O}_{K_w}$-basis of the ambient tangent lattice $\mathcal{T}_w$. Thus viewing $\iota_{\alpha_{\mathrm{clock}}}\iota_{\alpha_{\mathrm{coeff}}}(\omega)$ inside $\bigwedge^r(\ker da)_P$ incurs no inverse determinant.
+  \item \emph{Transporting $df|_{\ker da}$ at an arbitrary place $w \mid v$.} Let $G_v = \diag(t^{\mathbf{m}_v}) A^{(v)} \in \GL_n(\Q_v)$ be the local measurement matrix at the underlying rational place $v$ (with $\mathbf{m}_v = 0$, $A^{(v)} = I_n$ if $G_v = I_n$). By \eqref{eq:root-match}, there exists a root-index selection $\mathbf{c}_w \in \mathcal{C}$ in our finite menu such that $\iota_w(A_{\mathbf{c}_w}) = A^{(v)}$ \emph{identically} under $\iota_w : K \hookrightarrow \overline{\Q}_v$. Consider the corresponding regular morphism $\widetilde{\Phi}_{\mathbf{m}_v,\mathbf{c}_w} : Y \to \Gr(k,n)$ resolved on $Y$. Differentiating the $\GL_n$-action $(g, E) \mapsto g \cdot E$ at $(G_v, E)$ over $K_w$ gives
+  \[
+    d\widetilde{\Phi}_{\mathbf{m}_v,\mathbf{c}_w} = (G_v)_* \circ df + \operatorname{ad}_{G_v E}\!\bigl((dG_v)G_v^{-1}\bigr).
+  \]
+  Crucially, because the parameter tuple $a$ records \emph{all} roots of every minimal polynomial, every entry of $A_{\mathbf{c}_w}$ is a coordinate of $a$; hence $d(A_{\mathbf{c}_w}) = 0$ identically on $(\ker da)_P$. Consequently, on $(\ker da)_P \otimes_K K_w$ the dangerous shear term $\diag(t^{\mathbf{m}_v})(dA_{\mathbf{c}_w})A_{\mathbf{c}_w}^{-1}\diag(t^{\mathbf{m}_v})^{-1}$ vanishes identically, leaving
+  \[
+    (G_v)_* \circ df\big|_{\ker da}
+    = d\widetilde{\Phi}_{\mathbf{m}_v,\mathbf{c}_w}\big|_{\ker da}
+      - \operatorname{ad}_{G_v E}\!\left(\diag\biggl(\sum_{\nu=1}^m m_{v,j,\nu}\,d\log t_\nu\biggr)_{j=1}^n\right)\Bigg|_{\ker da}.
+  \]
+  As verified in the proof of Lemma~\ref{lem:product}, $(G_v)_*$ is an isometry from $T_E\Gr(k,n) \otimes_\Q K_w$ (with the moving metric of Section~2) to $T_{G_v E}\Gr(k,n) \otimes_\Q K_w$ (with the standard Grassmannian metric). The infinitesimal action $\operatorname{ad}_{G_v E}(X)$ of $X \in \mathfrak{gl}_n(K_w)$ is restriction to $G_v E$ followed by orthogonal/quotient projection to $K_w^n/G_v E$, so its operator norm is bounded by $\sqrt{n}\,\|X\|_w$ at $w \mid \infty$ and by $\|X\|_w$ at finite $w$. Since the exponents $m_{v,j,\nu}$ come from a finite menu, $d\log t_\nu \in H^0(Y, \Omega^1_Y(\log D))$, and $\widetilde{\Phi}_{\mathbf{m}_v,\mathbf{c}_w}$ belongs to the \emph{finite} family of regular morphisms on the projective model $Y$ (integral over $\Z[1/M_Y]$), taking the maximum over this finite menu yields $\|df|_{\ker da}\|_w \le C_w^{(3)}(Y)$ uniformly in $P$, $t$, $v$, and $w$, with $C_w^{(3)}(Y) = 1$ for all $w \nmid M_Y\infty$.
+\end{enumerate}
+Combining~(1)--(4) and passing to the $r$-th exterior power gives
+\[
+  \|\Theta_P\|_w \le C_w^{(4)}(Y)\prod_{i=1}^b \max\bigl(1, |a_i(P)|_w\bigr)^2
+\]
+for every place $w$ of $K$, with $C_w^{(4)}(Y) = 1$ for all finite places $w \nmid M_Y$. Taking $n_w \log$ and summing over all places $w$ of $K$ yields
+\[
+  \sum_w n_w \log\|\Theta_P\|_w \le 2\sum_{i=1}^b h(a_i) + \sum_{w \mid M_Y\infty} n_w \log C_w^{(4)}(Y) \ll_Y 1 + H. \qedhere
+\]
+\end{proof}
+
+Since $\det T_Y(-\log D)$ is the dual of the log-canonical line bundle $\mathcal{O}_Y(K_Y + D)$, for any nonzero $K$-rational vector $u \in \det T_Y(-\log D)_P$ the height identity reads $h_{K_Y+D}(P) = \sum_w n_w \log\|u\|_w + O_Y(1)$ (dualizing reverses the minus sign in $h_{\mathcal{L}}(P) = -\sum_w n_w \log\|s\|_w + O_Y(1)$). Applying Lemma~\ref{lem:product} to the nonzero vector $b = \Theta_P(u) \in \bigwedge^r T_E\Gr(k,n) \otimes_\Q K$ and substituting $\|\Theta_P(u)\|_w \le \|\Theta_P\|_w\|u\|_w$ together with Lemma~\ref{lem:velocity} yields the log-canonical lower bound (whose algebraic assembly is formalized in \texttt{log\_canonical\_turning\_lower\_bound}):
 \begin{equation}\label{eq:log-can-lb}
-  h_{K_Y + D}(P) \ge r \log R - O(1 + H).
+  h_{K_Y + D}(P) \ge r \log R - O_Y(1 + H).
 \end{equation}
 
 \subsection{Strong Noetherian Dimension Descent}
@@ -245,10 +380,19 @@ the short plane $E$ lies in the fibre of one of these correspondences and satisf
 \begin{proof}
 We proceed by strong induction on $j = \dim Z$ (formalized in \texttt{relative\_gap\_theorem} in \texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}).
 \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item \textbf{Case $r = 0$:} The projection of $Z$ to $(\text{coefficients}, \text{planes})$ has the same dimension as its image in coefficient space (by the differential rank criterion in characteristic zero), hence has generically finite fibres over the coefficients. Over an effective dense open of the coefficient image, each affine Pl\"ucker ratio satisfies a nonzero polynomial over the coefficient function field with nonvanishing leading coefficient, giving $h(E) \le C_{\text{fin}}(Z)(1+H)$ by the standard root-height bound. The complement pulls back to finitely many integral loci of dimension strictly less than $j$, handled by the induction hypothesis.
-  \item \textbf{Case $r \ge 1$:} Combining \eqref{eq:vojta}, \eqref{eq:model-bounds}, and \eqref{eq:log-can-lb} with $\eta$ chosen so that $\eta h_B(P) \le \epsilon L + O(1+H)$ yields an effective constant $C_{\text{pos}}(Z,\epsilon)$ and a proper closed exceptional locus $W \subsetneq Y$ such that any point on $Z$ obeying $\log R > N + \epsilon L + C_{\text{pos}}(Z,\epsilon)(1+H)$ must lie in the pushed-down proper closed image of $W$ (or the discarded rank-drop locus). Decomposing into finitely many integral components over $\Q$—all of dimension strictly less than $j$—and invoking the induction hypothesis completes the recursion.
+  \item \textbf{Case $r = 0$:} Let $\pi_{a,E} : Z \to \overline{\mathcal{A}} \times \Gr(k,n)$ be the projection forgetting the clocks $t$, let $W_0 = \overline{\pi_{a,E}(Z)}$ be its Zariski closure, and let $p_a : W_0 \to V_a := \overline{p_a(W_0)} \subset \overline{\mathcal{A}}$ be the projection to the coefficient closure. Since $\operatorname{char}\Q = 0$, the generic differential rank of $\pi_{a,E}$ equals $\rank(da) + \rank(df|_{\ker da}) = b + 0 = b = \dim V_a$, so $\dim W_0 = \dim V_a$. Hence $p_a : W_0 \to V_a$ is a dominant projective morphism of integral varieties of equal dimension, and the function field extension $\Q(W_0)/\Q(V_a)$ is finite algebraic. Choose a standard Pl\"ucker affine chart $U_\alpha = \{p_\alpha \neq 0\} \subset \Gr(k,n)$ meeting the generic point of $W_0$. Then $Z_\alpha := W_0 \cap (\overline{\mathcal{A}} \times \{p_\alpha = 0\})$ is a proper closed subset of the integral variety $W_0$, so $\dim Z_\alpha < \dim W_0 = \dim V_a$; because $p_a$ is projective, its image $p_a(Z_\alpha) \subset V_a$ is an effective proper closed subset of $V_a$ (computed by projective elimination). Each affine Pl\"ucker ratio $z_\beta = p_\beta/p_\alpha \in \Q(W_0)$ satisfies an explicit nonzero minimal polynomial over $\Q(V_a)$; clearing denominators produces a polynomial relation $\sum_{s=0}^{e_\beta} c_{\beta,s}(a) z_\beta^s = 0$ of degree $e_\beta \ge 1$ with $c_{\beta,s} \in \Q[a]$ and $c_{\beta,e_\beta}(a) \not\equiv 0$ on $V_a$. Let $V_a^\circ := (V_a \cap \mathcal{A}) \setminus \bigl(p_a(Z_\alpha) \cup \bigcup_\beta \{c_{\beta,e_\beta}(a) = 0\}\bigr)$, an effective dense open subset of $V_a$. For every $a \in V_a^\circ$, every point $(a, E) \in p_a^{-1}(a)$ automatically satisfies $p_\alpha(E) \neq 0$ and has each affine Pl\"ucker coordinate $z_\beta$ constrained to the at most $e_\beta$ roots of the nonvanishing polynomial $\sum_{s=0}^{e_\beta} c_{\beta,s}(a) z_\beta^s = 0$; hence $p_a^{-1}(V_a^\circ) \to V_a^\circ$ is automatically finite (with fibre size at most $\prod_\beta e_\beta$). At any point $(a, E) \in p_a^{-1}(V_a^\circ)(K)$ and every place $w$ of $K$, the Cauchy root bound (formalized as \texttt{cauchy\_root\_bound}) gives
+  \begin{align*}
+    \max(1, |z_\beta|_w) &\le 1 + \frac{\max_{0 \le s < e_\beta} |c_{\beta,s}(a)|_w}{|c_{\beta,e_\beta}(a)|_w} \qquad (w \mid \infty),\\
+    \max(1, |z_\beta|_w) &\le \frac{\max_{0 \le s \le e_\beta} |c_{\beta,s}(a)|_w}{|c_{\beta,e_\beta}(a)|_w} \qquad (w \nmid \infty).
+  \end{align*}
+  Taking $n_w \log$, summing over all places $w$ of $K$, and applying the product formula $\sum_w n_w \log|c_{\beta,e_\beta}(a)|_w = 0$ yields $h(z_\beta) \ll_{W_0} 1 + h(a) \ll_{W_0} 1 + H$ for every $\beta$, whence $h(E) \le \sum_{\beta \neq \alpha} h(z_\beta) \le C_{\mathrm{fin}}(Z)(1 + H)$. Meanwhile, the complement $Z \setminus \pi_{a,E}^{-1}(p_a^{-1}(V_a^\circ))$ is an effective proper closed subset of $Z$ (as $Z \to V_a$ is dominant and $V_a^\circ$ is dense open), so its finitely many integral $\Q$-components all have dimension strictly less than $j$ and are handled by the induction hypothesis (the base case $j = 0$ has empty complement).
+  \item \textbf{Case $r \ge 1$:} Combine \eqref{eq:vojta}, \eqref{eq:disc-bound}, \eqref{eq:model-bounds}, and \eqref{eq:log-can-lb}: since $h_B(P) \le C_B(1 + H + L)$, choosing the rational parameter $\eta \in (0, \epsilon / C_B]$ yields $\eta h_B(P) \le \epsilon L + \epsilon(1 + H)$ and produces an effective proper closed exceptional locus $W \subsetneq Y$ and effective constant $C_{\mathrm{pos}}(Z, \epsilon) \ge 0$ such that every point $P \in (Y \setminus W)(K)$ satisfies
+  \[
+    \log R \le r \log R \le h_{K_Y+D}(P) + O_Y(1+H) \le N + \epsilon L + C_{\mathrm{pos}}(Z,\epsilon)(1+H).
+  \]
+  Hence any point on $Z$ obeying $\log R > N + \epsilon L + C_{\mathrm{pos}}(Z,\epsilon)(1+H)$ must lie in the pushed-down proper closed image $\pi(W)$ or in the discarded blowup/rank-drop locus. Since $\pi : Y \to \overline{Z}$ is birational, every integral $\Q$-component of this proper closed union has dimension strictly less than $j$, and invoking the induction hypothesis completes the recursion.
 \end{itemize}
-Taking the maximum of the finitely many constants along the finite recursion tree gives $C$ and $C'$.
+Taking the maximum of the finitely many constants along the finite recursion tree gives $C$ and $C'$; forgetting the auxiliary root ordering over the rational minimal-polynomial codes is a finite-to-one projection, preserving finite fibres.
 \end{proof}
 
 % ==============================================================================
@@ -285,26 +429,26 @@ Define $\mu_i = \max(B, \lambda_i)$. Then $\mu_1 = B$ and $\mu_n = \lambda_n$, s
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:subspace}]
-Suppose $x \in \Z^n \setminus \{0\}$ satisfies \eqref{eq:subspace-ineq} with $X = \max(2,\|x\|_\infty)$. If $H$ exceeds a sufficiently small fixed multiple of $\log X$, conclusion~(i) already holds. Otherwise, by the bounded-degree coefficient height bound, every local factor satisfies $|L_{v,i}(x)|_v \le X^2$ above an effective threshold $X_0$. Apply Lemma~\ref{lem:clip} with $N_0 = n|S|$, $U = 2$, and $M = 2n|S| + \tau$ to obtain clipped values $b_{v,i} = \max(|L_{v,i}(x)|_v, X^{-M})$ satisfying $\prod_{v,i} b_{v,i} \le X^{-\tau}$.
+Suppose $x \in \Z^n \setminus \{0\}$ satisfies \eqref{eq:subspace-ineq} with $X = \max(2,\|x\|_\infty)$. Because every coefficient $\alpha$ of $A^{(v)}$ satisfies $|\alpha|_v \le e^{D_0 H}$ (with $[K:\Q] \le D_0$), we have $|L_{\infty,i}(x)|_\infty \le n e^{D_0 H} X$ and $|L_{p,i}(x)|_p \le e^{D_0 H}$ for $p \in S \setminus \{\infty\}$. Hence whenever $\log X > (D_0 + \log n)(1 + H)$ (otherwise conclusion~(i) already holds), we have $n e^{D_0 H} < X$ and therefore $|L_{v,i}(x)|_v \le X^2$ for all $v \in S$ and $1 \le i \le n$. Apply Lemma~\ref{lem:clip} with $N_0 = n|S|$, $U = 2$, and $M = 2n|S| + \tau$ to obtain clipped values $b_{v,i} = \max(|L_{v,i}(x)|_v, X^{-M})$ satisfying $\prod_{v,i} b_{v,i} \le X^{-\tau}$.
 
-At $v = \infty$, apply Lemma~\ref{lem:scale} with $p = 2$ to choose $t_{\infty,i} = 2^{e_{\infty,i}}$ with $\frac{1}{2} < t_{\infty,i} b_{\infty,i} \le 1$; at each finite prime $p \in S$, apply Lemma~\ref{lem:scale} to choose $t_{p,i} = p^{-e_{p,i}}$ so that $|t_{p,i}|_p = p^{e_{p,i}}$ satisfies $p^{-1} < |t_{p,i}|_p b_{p,i} \le 1$. Outside $S$, use the identity matrix. Then:
+Set $S' = S \cup \{2\}$ (a fixed finite set of places containing $\infty$ and $2$). At $v = \infty$, apply Lemma~\ref{lem:scale} with $p = 2$ to choose $t_{\infty,i} = 2^{e_{\infty,i}}$ with $\frac{1}{2} < t_{\infty,i} b_{\infty,i} \le 1$; at each finite prime $p \in S \setminus \{\infty\}$, apply Lemma~\ref{lem:scale} to choose $t_{p,i} = p^{-e_{p,i}}$ so that $|t_{p,i}|_p = p^{e_{p,i}}$ satisfies $p^{-1} < |t_{p,i}|_p b_{p,i} \le 1$. Outside $S$ (including at $p = 2$ if $2 \notin S$), take $G_p = I_n$. Then:
 \begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
-  \item Every clock coordinate is an $S$-unit, so $N = 0$, and Lemma~\ref{lem:scale} gives total clock height $L \le C_1 \log X$ for an effective constant $C_1 = C_1(n, S, \tau)$.
-  \item At every $p \in S$, $|t_{p,i} L_{p,i}(x)|_p \le |t_{p,i}|_p b_{p,i} \le 1$, so $x \in \Lambda$; at $v = \infty$, $|t_{\infty,i} L_{\infty,i}(x)|_\infty \le 1$, so $\|G_\infty x\|_2 \le \sqrt{n}$, forcing $\lambda_1 \le \sqrt{n}$.
+  \item Every clock coordinate is an $S'$-unit, so the truncated prime-support account with respect to $S'$ satisfies $N = N_{S'} = 0$, and Lemma~\ref{lem:scale} gives total clock height $L \le C_1 \log X$ for the explicit rational constant $C_1 = n|S|M + n + n\sum_{p \in S \setminus \{\infty\}} \lceil \log_2 p \rceil \in \Q_{>0}$ (since $X \ge 2$ implies $\log p \le \lceil \log_2 p \rceil \log X$).
+  \item At every $p \in S \setminus \{\infty\}$, $|t_{p,i} L_{p,i}(x)|_p \le |t_{p,i}|_p b_{p,i} \le 1$, and at $p \notin S$, $G_p x = x \in \Z_p^n$, so $x \in \Lambda$; at $v = \infty$, $|t_{\infty,i} L_{\infty,i}(x)|_\infty \le 1$, so $\|G_\infty x\|_2 \le \sqrt{n}$, forcing $\lambda_1 \le \sqrt{n}$.
   \item The Euclidean covolume $\Delta = |\det G_\infty| \prod_{p<\infty} |\det G_p|_p$ satisfies
   \[
-    \Delta = \left(\prod_{v\in S} |\det A_v|_v\right) \left(\prod_{v\in S}\prod_{i=1}^n |t_{v,i}|_v\right)
+    \Delta = \left(\prod_{v\in S} |\det A^{(v)}|_v\right) \left(\prod_{v\in S}\prod_{i=1}^n |t_{v,i}|_v\right)
     \ge e^{-C_H(1+H)} \cdot c_S X^\tau,
   \]
-  where $c_S = 2^{-n}\prod_{p \in S \setminus\{\infty\}} p^{-n} > 0$. Outside a size alternative $\log X \le C_0(1+H)$, we have $\Delta \ge X^{\tau/2}$. By Hadamard's inequality, $\prod_{i=1}^n \lambda_i \ge \Delta$, whence $\lambda_n \ge \Delta^{1/n} \ge X^{\tau/(2n)}$.
+  where $c_S = 2^{-n}\prod_{p \in S \setminus\{\infty\}} p^{-n} > 0$. Outside a size alternative $\log X \le C_0(1+H)$ (absorbing $(D_0 + \log n)(1+H)$ and the threshold $X^{\tau/(2n)} \ge n$), we have $\Delta \ge X^{\tau/2}$ and $X^{\tau/(2n)} \ge n$. By Hadamard's inequality, $\prod_{i=1}^n \lambda_i \ge \Delta$, whence $\lambda_n \ge \Delta^{1/n} \ge X^{\tau/(2n)} \ge n > \sqrt{n}$.
 \end{enumerate}
-For $X$ above an effective threshold (so $\lambda_n \ge n$), Lemma~\ref{lem:pigeonhole} with $B = \sqrt{n}$ yields an index $k \in \{1,\dots,n-1\}$ such that
+Applying Lemma~\ref{lem:pigeonhole} with $B = \sqrt{n}$ and using $\sqrt{n} \le X^{\tau/(4n)}$ (from $X^{\tau/(2n)} \ge n$; formalized as \nolinkurl{gap_threshold_ge_rpow}) yields an index $k \in \{1,\dots,n-1\}$ such that
 \[
   R = \frac{\lambda_{k+1}}{\lambda_k} \ge \left(\frac{X^{\tau/(2n)}}{\sqrt{n}}\right)^{1/(n-1)} \ge X^{\tau/(4n^2)}
   \qquad\text{and}\qquad
   \lambda_{k+1} > \sqrt{n} \ge \|G_\infty x\|_2.
 \]
-The second inequality forces $x$ to lie in the unique short rational $k$-plane $E$. Now apply Theorem~\ref{thm:rel-gap} (for each $k \in \{1,\dots,n-1\}$) with $\epsilon = \frac{\tau}{8n^2 C_1} > 0$, obtaining constants $C, C'$ and finitely many finite-fibre correspondences. Setting $C_{\text{tot}} = \max\!\big(C_0,\, \frac{8n^2 C}{\tau} + 1,\, C'\big)$: if $\log X > C_{\text{tot}}(1+H)$, then
+The second inequality forces $x$ to lie in the unique short rational $k$-plane $E$. Now apply Theorem~\ref{thm:rel-gap} with place set $S' = S \cup \{2\}$ (for each $k \in \{1,\dots,n-1\}$) and rational $\epsilon = \frac{\tau}{8n^2 C_1} \in \Q_{>0}$, obtaining constants $C, C'$ and finitely many finite-fibre correspondences. Setting $C_{\text{tot}} = \max\!\big(C_0,\, \frac{8n^2 C}{\tau} + 1,\, C'\big)$: if $\log X > C_{\text{tot}}(1+H)$, then
 \[
   \log R \ge \frac{\tau}{4n^2}\log X > \frac{\tau}{8n^2}\log X + C(1+H) \ge N + \epsilon L + C(1+H),
 \]
@@ -340,34 +484,44 @@ In case~(ii), a proper nonzero subspace of $\Q^2$ containing $(q,p)$ is uniquely
 \section{Formal Verification in Lean~4.36.0}
 % ==============================================================================
 
-The accompanying Lean~4.36.0 + Mathlib~v4.36.0 formalization (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}) machine-checks the quantitative lemmas, strong Noetherian dimension descent, Subspace reduction, and Roth specialization with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms. OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026} (together with the model-side geometric bounds \eqref{eq:model-bounds}--\eqref{eq:log-can-lb} and zero-rank root-height dichotomy) is passed as an explicit typed hypothesis structure \texttt{Effective\allowbreak Truncated\allowbreak Vojta\allowbreak Model}. Verification is reproduced from a clean clone by running \texttt{bash scripts/verify.sh} (which checks \texttt{SHA256SUMS}, runs \texttt{lake exe cache get}, \texttt{lake build}, and \texttt{lake env lean Audit.lean}, and compares the output against \texttt{Lean/AXIOM-AUDIT.txt}). A claim-by-claim fidelity map is recorded in \texttt{PROOF-AUDIT.md}.
+The accompanying Lean~4.36.0 + Mathlib~v4.36.0 formalization (\texttt{Lean/\allowbreak Effective\allowbreak Subspace\allowbreak And\allowbreak Roth.lean}) machine-checks 35 declarations with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms, covering the quantitative Stage~1--2 inequalities (nearest-integer rounding, turning-price bound, concrete inverse-transpose dual-basis biorthogonality, adjugate/cofactor dual-column norm bound, quotient-distance transference, scaled dual-basis transference, exterior product-formula lower bound, log-canonical turning assembly, 2D unimodular area identity, splitting-field root-multiset transport and unique conjugate-place root-matrix matching \eqref{eq:root-match}, clipping, base-$p$ scaling, clock-height bound, $p$-adic valuation vanishing for $S' = S \cup \{2\}$ prime-power clocks giving $N_{S'} = 0$, the product-formula $L^1$-to-$\log^+$ identity and place-by-place initial height bound of Lemma~\ref{lem:rough}, covolume and Hadamard bounds, telescoping-pigeonhole gap extraction, and the assembled Stage~2 product-to-gap chain), the Cauchy polynomial root bound and $r = 0$ Cartesian finite-fibre cardinality bound $\le \prod_\beta e_\beta$, the Stage~3 strong Noetherian dimension descent, and the Stage~4 Roth specialization. OpenAI's effective truncated Vojta inequality \cite[Theorem~A]{OpenAIVojta2026}, together with the algebraic-geometric constructions proved on paper in Sections~2--3 (Minkowski's second theorem for the dual basis, the smooth projective resolution $(Y,D)$ and its spreading-out bounds \eqref{eq:model-bounds}, bounded velocity \eqref{eq:velocity}, and the projective-elimination locus $V_a^\circ$), enters Lean explicitly as fields of the typed hypothesis structure \texttt{Effective\allowbreak Truncated\allowbreak Vojta\allowbreak Model}. Verification is reproduced from a clean clone by running \texttt{bash scripts/verify.sh} (which checks \texttt{SHA256SUMS}, runs \texttt{lake exe cache get}, \texttt{lake build}, and \texttt{lake env lean Audit.lean}, and compares the output against \texttt{Lean/AXIOM-AUDIT.txt}). A claim-by-claim fidelity map is recorded in \texttt{PROOF-AUDIT.md}.
 
 \begin{table}[htbp]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}lX@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Paper Result} & \textbf{Lean~4.36.0 Declaration (\texttt{EffectiveSubspaceAndRoth.*})} \\
 \midrule
 Theorem~\ref{thm:quotient-dist} (Quotient distance bound) & \nolinkurl{quotient_distance_lower_bound} \\
-Theorem~\ref{thm:turning} (Turning price $\|\varphi\| > R/2$) & \nolinkurl{turning_price_lower_bound} \\
+Theorem~\ref{thm:turning} (Turning price \& dual transference) & \nolinkurl{turning_price_lower_bound}, \nolinkurl{dual_functional_norm_bound}, \nolinkurl{dual_basis_orthogonality}, \nolinkurl{dual_column_norm_le_cofactor}, \nolinkurl{quotient_distance_transference}, \nolinkurl{dual_basis_transference_bound} \\
+Lemma~\ref{lem:product} (Product formula inequality) & \nolinkurl{exterior_product_formula_lower_bound} \\
 Proposition~\ref{prop:2d-unimod} (2D unimodular area identity) & \nolinkurl{unimodular_2d_area_identity} \\
+Splitting-field root matching \eqref{eq:root-match} (§3.2) & \nolinkurl{splitting_roots_map_multiset}, \nolinkurl{conjugate_place_root_matrix_matching}, \nolinkurl{conjugate_complex_place_root_matching} \\
+Lemma~\ref{lem:rough} (Initial height \& $N_{S'}=0$) & \nolinkurl{prime_power_clock_padicValRat_zero}, \nolinkurl{dyadic_clock_padicValRat_zero}, \nolinkurl{s_prime_clock_prime_support_zero}, \nolinkurl{product_formula_abs_log_sum}, \nolinkurl{initial_height_place_bound} \\
+Log-canonical turning assembly \eqref{eq:log-can-lb} & \nolinkurl{log_canonical_turning_lower_bound} \\
+Thm.~\ref{thm:rel-gap}, $r=0$ (Cauchy \& finite-fibre card.) & \nolinkurl{cauchy_root_bound}, \nolinkurl{zero_rank_finite_fibre_card_bound} \\
 Lemma~\ref{lem:scale} (Base-$p$ scaling \& clock height) & \nolinkurl{exists_base_scale}, \nolinkurl{scale_log_height_bound} \\
 Lemma~\ref{lem:clip} (Clipping preserves product bound) & \nolinkurl{clipped_prod_le} \\
 Covolume \& Hadamard bounds (§\ref{sec:subspace}) & \nolinkurl{scaling_covolume_lower_bound}, \nolinkurl{hadamard_last_minimum} \\
-Lemma~\ref{lem:pigeonhole} (Telescoping pigeonhole gap) & \nolinkurl{pigeonhole_gap_extraction} \\
+Lemma~\ref{lem:pigeonhole} \& assembled Stage~2 chain & \nolinkurl{pigeonhole_gap_extraction}, \nolinkurl{gap_threshold_ge_rpow}, \nolinkurl{stage2_gap_from_product_inequality} \\
 Theorem~\ref{thm:rel-gap} (Relative Gap Theorem / descent) & \nolinkurl{relative_gap_theorem} \\
 Theorem~\ref{thm:subspace} (Effective Subspace Theorem) & \nolinkurl{effective_subspace_theorem} \\
 Roth product, coordinate, \& line-height lemmas (§5) & \nolinkurl{roth_forms_product}, \nolinkurl{roth_coord_le_sq}, \nolinkurl{primitive_line_height_ge_log_q} \\
 Theorem~\ref{thm:roth} (Effective Uniform Roth Theorem) & \nolinkurl{effective_uniform_roth}, \nolinkurl{effective_roth_denominator_bound} \\
 \bottomrule
 \end{tabularx}
-\caption{Crosswalk between numbered results in this paper and verified Lean~4.36.0 declarations.}
+\caption{Crosswalk between numbered results in this paper and the 35 verified Lean~4.36.0 declarations.}
 \end{table}
 
 % ==============================================================================
 \begin{thebibliography}{9}
+
+\bibitem{Cassels1971}
+J.~W.~S.~Cassels,
+\emph{An Introduction to the Geometry of Numbers},
+Grundlehren der mathematischen Wissenschaften \textbf{99}, 2nd printing, Springer-Verlag, Berlin--Heidelberg--New York, 1971.
 
 \bibitem{OpenAIVojta2026}
 OpenAI,

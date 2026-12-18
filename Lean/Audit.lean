@@ -1,19 +1,41 @@
 import EffectiveSubspaceAndRoth
 
--- Stage 1: Lattice geometry and price of turning a short plane
+-- Stage 1: Lattice geometry, dual-lattice inverse-transpose transference, product formula,
+-- log-canonical turning assembly, and splitting-field conjugate root-matching
 #print axioms EffectiveSubspaceAndRoth.quotient_distance_lower_bound
 #print axioms EffectiveSubspaceAndRoth.turning_price_lower_bound
 #print axioms EffectiveSubspaceAndRoth.unimodular_2d_area_identity
+#print axioms EffectiveSubspaceAndRoth.dual_functional_norm_bound
+#print axioms EffectiveSubspaceAndRoth.dual_basis_orthogonality
+#print axioms EffectiveSubspaceAndRoth.dual_column_norm_le_cofactor
+#print axioms EffectiveSubspaceAndRoth.quotient_distance_transference
+#print axioms EffectiveSubspaceAndRoth.dual_basis_transference_bound
+#print axioms EffectiveSubspaceAndRoth.exterior_product_formula_lower_bound
+#print axioms EffectiveSubspaceAndRoth.log_canonical_turning_lower_bound
+#print axioms EffectiveSubspaceAndRoth.splitting_roots_map_multiset
+#print axioms EffectiveSubspaceAndRoth.conjugate_place_root_matrix_matching
+#print axioms EffectiveSubspaceAndRoth.conjugate_complex_place_root_matching
 
--- Stage 2: Dyadic and p-adic scaling, clipping, covolume, and pigeonhole gap extraction
+-- Stage 2: Dyadic and p-adic scaling, clipping, covolume, pigeonhole gap, clock integrality,
+-- and place-by-place initial height bound
 #print axioms EffectiveSubspaceAndRoth.exists_base_scale
 #print axioms EffectiveSubspaceAndRoth.scale_log_height_bound
 #print axioms EffectiveSubspaceAndRoth.clipped_prod_le
 #print axioms EffectiveSubspaceAndRoth.scaling_covolume_lower_bound
 #print axioms EffectiveSubspaceAndRoth.hadamard_last_minimum
 #print axioms EffectiveSubspaceAndRoth.pigeonhole_gap_extraction
+#print axioms EffectiveSubspaceAndRoth.gap_threshold_ge_rpow
+#print axioms EffectiveSubspaceAndRoth.stage2_gap_from_product_inequality
+#print axioms EffectiveSubspaceAndRoth.prime_power_clock_padicValRat_zero
+#print axioms EffectiveSubspaceAndRoth.dyadic_clock_padicValRat_zero
+#print axioms EffectiveSubspaceAndRoth.s_prime_clock_prime_support_zero
+#print axioms EffectiveSubspaceAndRoth.product_formula_abs_log_sum
+#print axioms EffectiveSubspaceAndRoth.initial_height_place_bound
 
--- Stage 3: Strong Noetherian dimension descent and effective Subspace theorem
+-- Stage 3: Cauchy root bound, r = 0 finite-fibre cardinality, strong Noetherian dimension descent,
+-- and effective Subspace theorem
+#print axioms EffectiveSubspaceAndRoth.cauchy_root_bound
+#print axioms EffectiveSubspaceAndRoth.zero_rank_finite_fibre_card_bound
 #print axioms EffectiveSubspaceAndRoth.relative_gap_theorem
 #print axioms EffectiveSubspaceAndRoth.effective_subspace_theorem
 

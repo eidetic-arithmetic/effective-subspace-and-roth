@@ -2,6 +2,12 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Basic.Complex.Basic
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Tactic
@@ -11,21 +17,30 @@ import Mathlib.Tactic
 
 This module formalizes the complete end-to-end reduction from OpenAI's Effective Truncated Vojta
 Inequality (December 11, 2026, Theorem A) to:
-1. **Stage 1 (Lattice Geometry & Price of Turning a Short Plane):**
+1. **Stage 1 (Lattice Geometry, Dual-Lattice Transference & Conjugate Root-Matching):**
    - Nearest-integer rounding distance lower bound for a lattice vector outside a short `k`-plane;
    - Turning price lower bound `‖φ‖ ≥ R - k / 2 > R / 2` for `R = λ_{k+1} / λ_k > 2k`;
-   - Exact 2D unimodular tangent norm identity `|det G| / ‖G u‖²`.
-2. **Stage 2 (Dyadic Scaling, Clipping, Covolume & Pigeonhole Gap Extraction):**
+   - Concrete inverse-transpose dual-basis biorthogonality `⟨M e_i, M⁻ᵀ e_j⟩ = δ_{ij}`,
+     dual column cofactor norm bound, quotient-distance transference, and scaled dual-basis
+     transference bound;
+   - Product formula for exterior turns, log-canonical turning assembly, and exact 2D unimodular
+     tangent norm identity `|det G| / ‖G u‖²`;
+   - Concrete splitting-field root-multiset transport and unique conjugate-place root-matrix
+     matching `ι_w(A_{c_w}) = A^{(v)}` preserving invertibility (`det A_{c_w} ≠ 0`).
+2. **Stage 2 (Dyadic Scaling, Clock Integrality, Initial Height & Pigeonhole Gap Extraction):**
    - Clipping of multi-place linear-form values `|L_{v,i}(x)|_v` at `X^{-M}`;
    - Exact dyadic and `p`-adic scale existence `1/p < p^e * b ≤ 1` with explicit logarithmic clock
-     height `L(t) ≤ C₁ log X` and zero truncated prime-support count outside `S`;
+     height `L(t) ≤ C₁ log X`, concrete `p`-adic valuation vanishing `padicValRat p (q^e) = 0` for
+     `p ≠ q` (`N_{S'} = 0` outside `S' = S ∪ {2}`), and concrete place-by-place initial height bound;
    - Euclidean bound `‖G_∞ x‖₂ ≤ √n` (`λ₁ ≤ √n`), covolume lower bound `Δ ≥ X^{τ/2}`, and
      Hadamard lower bound `λ_n ≥ X^{τ/(2n)}`;
    - Telescoping pigeonhole gap lemma forcing an index `k ∈ {1, …, n - 1}` with
      `λ_{k+1} / λ_k ≥ X^{τ/(4n²)}` and `λ_{k+1} > √n` (so `x` lies in the unique short `k`-plane).
-3. **Stage 3 (Noetherian Dimension Descent & Effective Multi-Place Subspace Theorem):**
+3. **Stage 3 (Zero-Rank Finiteness, Noetherian Dimension Descent & Effective Subspace Theorem):**
+   - Concrete Cauchy polynomial root bound and concrete `r = 0` Cartesian finite-fibre cardinality
+     bound `|Sol| ≤ ∏ e_β` via `Polynomial.card_roots'`;
    - Explicit non-vacuous typed hypothesis `EffectiveTruncatedVojtaModel` capturing OpenAI's
-     Theorem A together with the log-canonical turning-price lower bound and big-bundle upper bound;
+     Theorem A together with the algebraic-geometric resolution and velocity bounds;
    - Strong Noetherian dimension descent (`relative_gap_theorem`) proving the **Relative Gap Theorem**;
    - **Effective Multi-Place Subspace Theorem with Moving Equations** (`effective_subspace_theorem`).
 4. **Stage 4 (Effective Uniform Roth Theorem):**
@@ -136,6 +151,324 @@ theorem unimodular_2d_area_identity
       (a * d - b * c) ^ 2 * (u0 * w1 - u1 * w0) ^ 2 := by
     ring
   rw [hlagrange, hsq, mul_one]
+
+/-- **Theorem 1.2b (Dual-Lattice Functional Norm Scaling).**
+Given a first minimum lower bound `c' * R ≤ μ₁` (`c' > 0, R > 0`), a sublattice index `J`
+(`0 ≤ J ≤ B_J`), and a dual basis functional `φ*` with `‖φ*‖ ≤ B_cof / μ_a` (`μ₁ ≤ μ_a`),
+the integral functional `ψ = J • φ*` has norm at most `(B_J * B_cof / c') / R`. -/
+theorem dual_functional_norm_bound
+    {c' R μ₁ μ_a J B_J B_cof phiNorm : ℝ}
+    (hc' : 0 < c') (hR : 0 < R) (hμ₁ : c' * R ≤ μ₁) (hμa : μ₁ ≤ μ_a)
+    (hJ0 : 0 ≤ J) (hJB : J ≤ B_J) (hBcof : 0 ≤ B_cof)
+    (hphi : phiNorm ≤ B_cof / μ_a) (hphi0 : 0 ≤ phiNorm) :
+    J * phiNorm ≤ (B_J * B_cof / c') / R := by
+  have hμ₁_pos : 0 < μ₁ := lt_of_lt_of_le (mul_pos hc' hR) hμ₁
+  have hμa_pos : 0 < μ_a := lt_of_lt_of_le hμ₁_pos hμa
+  have h1 : B_cof / μ_a ≤ B_cof / (c' * R) :=
+    div_le_div_of_nonneg_left hBcof (mul_pos hc' hR) (le_trans hμ₁ hμa)
+  have h2 : phiNorm ≤ B_cof / (c' * R) := le_trans hphi h1
+  have h3 : J * phiNorm ≤ B_J * (B_cof / (c' * R)) :=
+    mul_le_mul hJB h2 hphi0 (le_trans hJ0 hJB)
+  have h4 : B_J * (B_cof / (c' * R)) = (B_J * B_cof / c') / R := by
+    field_simp [hc'.ne', hR.ne']
+  linarith
+
+/-- **Theorem 1.2c (Concrete Dual-Basis Biorthogonality via Inverse-Transpose — Theorem 2.2(ii)).**
+For any invertible real matrix `M ∈ GL_n(ℝ)` (`IsUnit M.det`), the primal columns `col M i` and
+the dual columns `col (M⁻¹)ᵀ j` (equivalently the rows of `M⁻¹`) satisfy exact biorthogonality
+`⟨M e_i, M⁻ᵀ e_j⟩ = δ_{ij}`. -/
+theorem dual_basis_orthogonality {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ)
+    (hM : IsUnit M.det) (i j : Fin n) :
+    dotProduct (fun r : Fin n => M r i) (fun r : Fin n => (M⁻¹).transpose r j) =
+      if i = j then 1 else 0 := by
+  have hinv : M⁻¹ * M = 1 := Matrix.nonsing_inv_mul M hM
+  have hentry := congrArg (fun A : Matrix (Fin n) (Fin n) ℝ => A j i) hinv
+  simp only [Matrix.mul_apply, Matrix.one_apply] at hentry
+  unfold dotProduct
+  have hcomm : ∑ r : Fin n, M r i * (M⁻¹).transpose r j = ∑ r : Fin n, M⁻¹ j r * M r i := by
+    refine Finset.sum_congr rfl fun r _ => ?_
+    simp [Matrix.transpose_apply, mul_comm]
+  rw [hcomm, hentry]
+  by_cases hij : i = j
+  · subst hij; simp
+  · have hji : j ≠ i := Ne.symm hij
+    simp [hij, hji]
+
+/-- **Theorem 1.2d (Concrete Inverse-Transpose Dual Column Norm Bound — Theorem 2.2(ii)).**
+If `M ∈ GL_n(ℝ)` (`IsUnit M.det`) has all adjugate (cofactor) entries bounded by `C_cof ≥ 0`,
+then every column of `M⁻ᵀ` (row of `M⁻¹`) has Euclidean norm at most `√n * C_cof / |det M|`. -/
+theorem dual_column_norm_le_cofactor {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ)
+    (hM : IsUnit M.det) {C_cof : ℝ} (hC : 0 ≤ C_cof)
+    (hcof : ∀ r s : Fin n, |M.adjugate r s| ≤ C_cof) (j : Fin n) :
+    Real.sqrt (∑ r : Fin n, ((M⁻¹).transpose r j) ^ 2) ≤ Real.sqrt (n : ℝ) * C_cof / |M.det| := by
+  have hdet_ne : M.det ≠ 0 := hM.ne_zero
+  have hdet_pos : 0 < |M.det| := abs_pos.2 hdet_ne
+  have hentry : ∀ r : Fin n, |(M⁻¹).transpose r j| ≤ C_cof / |M.det| := by
+    intro r
+    have hinv_eq : (M⁻¹).transpose r j = (M.det)⁻¹ * M.adjugate j r := by
+      simp only [Matrix.transpose_apply, Matrix.inv_def, Matrix.smul_apply, smul_eq_mul,
+        Ring.inverse_eq_inv']
+    rw [hinv_eq, abs_mul, abs_inv, inv_mul_eq_div]
+    exact div_le_div_of_nonneg_right (hcof j r) hdet_pos.le
+  have hsq : ∑ r : Fin n, ((M⁻¹).transpose r j) ^ 2 ≤ (n : ℝ) * (C_cof / |M.det|) ^ 2 := by
+    calc
+      ∑ r : Fin n, ((M⁻¹).transpose r j) ^ 2
+          = ∑ r : Fin n, |(M⁻¹).transpose r j| ^ 2 := by
+              refine Finset.sum_congr rfl fun r _ => (sq_abs _).symm
+      _ ≤ ∑ _r : Fin n, (C_cof / |M.det|) ^ 2 := by
+              refine Finset.sum_le_sum fun r _ => ?_
+              exact pow_le_pow_left₀ (abs_nonneg _) (hentry r) 2
+      _ = (n : ℝ) * (C_cof / |M.det|) ^ 2 := by
+              rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hsqrt := Real.sqrt_le_sqrt hsq
+  have hratio_nonneg : 0 ≤ C_cof / |M.det| := div_nonneg hC hdet_pos.le
+  rw [Real.sqrt_mul (Nat.cast_nonneg n), Real.sqrt_sq hratio_nonneg, ← mul_div_assoc] at hsqrt
+  exact hsqrt
+
+/-- **Theorem 1.2e (Concrete Quotient-Distance Transference via Inverse-Transpose — Theorem 2.2(ii)).**
+For any invertible `W ∈ GL_n(ℝ)` and any vector `v_perp = W *ᵥ c`, the `i₀`-th coordinate `c i₀`
+satisfies `|c i₀| ≤ ‖(W⁻¹)ᵀ e_{i₀}‖₂ * ‖v_perp‖₂`, providing exact coordinate-to-norm transference
+between primal columns and dual columns. -/
+theorem quotient_distance_transference {n : ℕ} (W : Matrix (Fin n) (Fin n) ℝ)
+    (hW : IsUnit W.det) (c v_perp : Fin n → ℝ)
+    (hv : v_perp = W.mulVec c) (i₀ : Fin n) :
+    |c i₀| ≤
+      Real.sqrt (∑ j : Fin n, ((W⁻¹).transpose j i₀) ^ 2) *
+        Real.sqrt (∑ j : Fin n, (v_perp j) ^ 2) := by
+  have hc_eq : c i₀ = ∑ j : Fin n, (W⁻¹).transpose j i₀ * v_perp j := by
+    have hmul : W⁻¹.mulVec v_perp = c := by
+      rw [hv, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul W hW, Matrix.one_mulVec]
+    have hi := congrFun hmul i₀
+    simp only [Matrix.mulVec, dotProduct] at hi
+    rw [← hi]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp [Matrix.transpose_apply]
+  have hcs :
+      (c i₀) ^ 2 ≤ (∑ j : Fin n, ((W⁻¹).transpose j i₀) ^ 2) * (∑ j : Fin n, (v_perp j) ^ 2) := by
+    rw [hc_eq]
+    exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => (W⁻¹).transpose j i₀) v_perp
+  have hsqrt := Real.sqrt_le_sqrt hcs
+  rw [Real.sqrt_sq_eq_abs,
+    Real.sqrt_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _)] at hsqrt
+  exact hsqrt
+
+/-- **Theorem 1.2f (Complete Scaled Dual-Basis Transference — Theorem 2.2(ii)).**
+For `M ∈ GL_m(ℝ)` with cofactor bound `C_cof ≥ 0`, positive successive-minima scales `μ_a > 0`,
+and sublattice index `J ≥ 0`, the scaled primal vectors `φ_b = μ_b • col M b` and dual vectors
+`φ*_a = μ_a⁻¹ • col (M⁻¹)ᵀ a` are biorthogonal (`⟨φ_b, φ*_a⟩ = δ_{ba}`), and the cleared
+integral dual functionals `ψ_a = J • φ*_a` satisfy
+`‖ψ_a‖₂ ≤ J * √m * C_cof / (|det M| * μ_a)`. -/
+theorem dual_basis_transference_bound {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ)
+    (hM : IsUnit M.det) (μ : Fin m → ℝ) (hμ : ∀ a, 0 < μ a)
+    {J C_cof : ℝ} (hJ : 0 ≤ J) (hC : 0 ≤ C_cof)
+    (hcof : ∀ r s : Fin m, |M.adjugate r s| ≤ C_cof) :
+    (∀ a b : Fin m,
+      dotProduct (fun r => μ b * M r b) (fun r => (μ a)⁻¹ * (M⁻¹).transpose r a) =
+        if b = a then 1 else 0) ∧
+    (∀ a : Fin m,
+      Real.sqrt (∑ r : Fin m, ((J / μ a) * (M⁻¹).transpose r a) ^ 2) ≤
+        J * Real.sqrt (m : ℝ) * C_cof / (|M.det| * μ a)) := by
+  constructor
+  · intro a b
+    have hdot :
+        dotProduct (fun r => μ b * M r b) (fun r => (μ a)⁻¹ * (M⁻¹).transpose r a) =
+          (μ b * (μ a)⁻¹) * dotProduct (fun r => M r b) (fun r => (M⁻¹).transpose r a) := by
+      unfold dotProduct
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r _ => by ring
+    rw [hdot, dual_basis_orthogonality M hM b a]
+    by_cases hba : b = a
+    · subst hba
+      simp [(hμ b).ne']
+    · simp [hba]
+  · intro a
+    have hcoeff_nonneg : 0 ≤ J / μ a := div_nonneg hJ (hμ a).le
+    have hfactor :
+        ∑ r : Fin m, ((J / μ a) * (M⁻¹).transpose r a) ^ 2 =
+          (J / μ a) ^ 2 * ∑ r : Fin m, ((M⁻¹).transpose r a) ^ 2 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r _ => by ring
+    rw [hfactor, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hcoeff_nonneg]
+    have hcol := dual_column_norm_le_cofactor M hM hC hcof a
+    have hmul := mul_le_mul_of_nonneg_left hcol hcoeff_nonneg
+    have hdet_ne : |M.det| ≠ 0 := (abs_pos.2 hM.ne_zero).ne'
+    have hsimp : (J / μ a) * (Real.sqrt (m : ℝ) * C_cof / |M.det|) =
+        J * Real.sqrt (m : ℝ) * C_cof / (|M.det| * μ a) := by
+      field_simp [hdet_ne, (hμ a).ne']
+    linarith
+
+/-- **Lemma 1.4 (Product Formula Lower Bound for Exterior Turns — Lemma 2.3).**
+Let `W_inf` (archimedean places of `K`, with normalized weights summing to `1`) and `W_fin`
+(finite places of `K`) be finite index sets. For any pairing values `p_w > 0` satisfying the
+product formula `∑_{w ∈ W_inf} n_w log p_w + ∑_{w ∈ W_fin} n_w log p_w = 0`, and local exterior
+norms `b_w > 0` satisfying `p_w ≤ C^r * R^(-r) * b_w` at every archimedean place `w ∈ W_inf`
+and `p_w ≤ b_w` at every finite place `w ∈ W_fin`, one has
+`∑_{w ∈ W_inf} n_w log b_w + ∑_{w ∈ W_fin} n_w log b_w ≥ r log R - r log C`. -/
+theorem exterior_product_formula_lower_bound
+    {ι_inf ι_fin : Type*}
+    (W_inf : Finset ι_inf) (W_fin : Finset ι_fin)
+    (n_inf : ι_inf → ℝ) (n_fin : ι_fin → ℝ)
+    (p_inf b_inf : ι_inf → ℝ) (p_fin b_fin : ι_fin → ℝ)
+    (r : ℕ) (C R : ℝ)
+    (hC : 0 < C) (hR : 0 < R)
+    (hn_inf : ∀ w ∈ W_inf, 0 ≤ n_inf w)
+    (hn_fin : ∀ w ∈ W_fin, 0 ≤ n_fin w)
+    (hsum_inf : ∑ w ∈ W_inf, n_inf w = 1)
+    (hp_inf : ∀ w ∈ W_inf, 0 < p_inf w)
+    (hb_inf : ∀ w ∈ W_inf, 0 < b_inf w)
+    (hp_fin : ∀ w ∈ W_fin, 0 < p_fin w)
+    (_hb_fin : ∀ w ∈ W_fin, 0 < b_fin w)
+    (hbound_inf : ∀ w ∈ W_inf, p_inf w ≤ C ^ r * R ^ (-(r : ℝ)) * b_inf w)
+    (hbound_fin : ∀ w ∈ W_fin, p_fin w ≤ b_fin w)
+    (hprod_formula :
+      (∑ w ∈ W_inf, n_inf w * Real.log (p_inf w)) +
+      (∑ w ∈ W_fin, n_fin w * Real.log (p_fin w)) = 0) :
+    (r : ℝ) * Real.log R - (r : ℝ) * Real.log C ≤
+      (∑ w ∈ W_inf, n_inf w * Real.log (b_inf w)) +
+      (∑ w ∈ W_fin, n_fin w * Real.log (b_fin w)) := by
+  have hinf_le :
+      ∑ w ∈ W_inf, n_inf w * Real.log (p_inf w) ≤
+        ∑ w ∈ W_inf, n_inf w * ((r : ℝ) * Real.log C - (r : ℝ) * Real.log R + Real.log (b_inf w)) := by
+    refine Finset.sum_le_sum fun w hw => ?_
+    have hlog := Real.log_le_log (hp_inf w hw) (hbound_inf w hw)
+    have hCr_pos : 0 < C ^ r := pow_pos hC r
+    have hRr_pos : 0 < R ^ (-(r : ℝ)) := Real.rpow_pos_of_pos hR _
+    rw [Real.log_mul (mul_pos hCr_pos hRr_pos).ne' (hb_inf w hw).ne',
+      Real.log_mul hCr_pos.ne' hRr_pos.ne', Real.log_pow, Real.log_rpow hR] at hlog
+    have hlog' : Real.log (p_inf w) ≤
+        (r : ℝ) * Real.log C - (r : ℝ) * Real.log R + Real.log (b_inf w) := by
+      linarith
+    exact mul_le_mul_of_nonneg_left hlog' (hn_inf w hw)
+  have hfin_le :
+      ∑ w ∈ W_fin, n_fin w * Real.log (p_fin w) ≤
+        ∑ w ∈ W_fin, n_fin w * Real.log (b_fin w) := by
+    refine Finset.sum_le_sum fun w hw => ?_
+    exact mul_le_mul_of_nonneg_left (Real.log_le_log (hp_fin w hw) (hbound_fin w hw)) (hn_fin w hw)
+  have hsplit :
+      ∑ w ∈ W_inf, n_inf w * ((r : ℝ) * Real.log C - (r : ℝ) * Real.log R + Real.log (b_inf w)) =
+        ((r : ℝ) * Real.log C - (r : ℝ) * Real.log R) * (∑ w ∈ W_inf, n_inf w) +
+        ∑ w ∈ W_inf, n_inf w * Real.log (b_inf w) := by
+    have : ∀ w ∈ W_inf,
+        n_inf w * ((r : ℝ) * Real.log C - (r : ℝ) * Real.log R + Real.log (b_inf w)) =
+          ((r : ℝ) * Real.log C - (r : ℝ) * Real.log R) * n_inf w + n_inf w * Real.log (b_inf w) := by
+      intro w _; ring
+    rw [Finset.sum_congr rfl this, Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hsplit, hsum_inf, mul_one] at hinf_le
+  linarith
+
+/-- **Lemma 1.5 (Log-Canonical Turning-Price Height Assembly — Equation (3.9)).**
+Combines Lemma 2.3 (`sum_b ≥ r log R - C₁`), submultiplicativity (`sum_b ≤ sum_theta + sum_u`),
+bounded velocity (`sum_theta ≤ C₂ (1 + H)`), and the dual Arakelov height identity
+(`sum_u ≤ h_KYD + C₃`) to yield `h_KYD ≥ r log R - (C₁ + C₂ + C₃) (1 + H)` whenever `H ≥ 0`. -/
+theorem log_canonical_turning_lower_bound
+    {r : ℕ} {R H h_KYD sum_b sum_theta sum_u C₁ C₂ C₃ : ℝ}
+    (hH : 0 ≤ H) (hC₁ : 0 ≤ C₁) (hC₃ : 0 ≤ C₃)
+    (hprod : (r : ℝ) * Real.log R - C₁ ≤ sum_b)
+    (hsubmul : sum_b ≤ sum_theta + sum_u)
+    (hvel : sum_theta ≤ C₂ * (1 + H))
+    (hheight : sum_u ≤ h_KYD + C₃) :
+    (r : ℝ) * Real.log R - (C₁ + C₂ + C₃) * (1 + H) ≤ h_KYD := by
+  nlinarith
+
+/-- **Lemma 1.6 (Splitting-Field Root Multiset Transport Under Conjugate Embeddings — §3.2).**
+If a monic polynomial `P ∈ ℚ[X]` splits into linear factors `∏ s, (X - C (β s))` over a field
+`K` (via `φ : ℚ →+* K`), then for any field homomorphism `ι : K →+* L` (in particular any
+archimedean embedding `ι_w : K →+* ℂ` or finite-place embedding `K →+* ℚ̄_p`), `ι` maps the root
+multiset of `P` over `K` bijectively onto the root multiset of `P` over `L`:
+`(P.map (ι.comp φ)).roots = (P.map φ).roots.map ι`. -/
+theorem splitting_roots_map_multiset
+    {K L : Type*} [Field K] [Field L]
+    (φ : ℚ →+* K) (ι : K →+* L)
+    {d : ℕ} (P : Polynomial ℚ) (β : Fin d → K)
+    (hsplit : P.map φ = ∏ s : Fin d, (Polynomial.X - Polynomial.C (β s))) :
+    (P.map (ι.comp φ)).roots = (P.map φ).roots.map ι ∧
+    (P.map (ι.comp φ)).roots = Finset.univ.val.map (fun s : Fin d => ι (β s)) := by
+  have hneK : (∏ s : Fin d, (Polynomial.X - Polynomial.C (β s))) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun s _ => Polynomial.X_sub_C_ne_zero (β s)
+  have hneL : (∏ s : Fin d, (Polynomial.X - Polynomial.C (ι (β s)))) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun s _ => Polynomial.X_sub_C_ne_zero (ι (β s))
+  have hrootsK : (P.map φ).roots = Finset.univ.val.map β := by
+    rw [hsplit, Polynomial.roots_prod _ _ hneK]
+    simp [Polynomial.roots_X_sub_C]
+  have hmapL : P.map (ι.comp φ) = ∏ s : Fin d, (Polynomial.X - Polynomial.C (ι (β s))) := by
+    rw [← Polynomial.map_map, hsplit, Polynomial.map_prod]
+    refine Finset.prod_congr rfl fun s _ => ?_
+    simp [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+  have hrootsL : (P.map (ι.comp φ)).roots = Finset.univ.val.map (fun s : Fin d => ι (β s)) := by
+    rw [hmapL, Polynomial.roots_prod _ _ hneL]
+    simp [Polynomial.roots_X_sub_C]
+  refine ⟨?_, hrootsL⟩
+  rw [hrootsL, hrootsK, Multiset.map_map]
+  rfl
+
+/-- **Theorem 1.7 (Exact Conjugate-Place Root-Matrix Matching — Eq. (3.5) / §3.2).**
+Let `P i j ∈ ℚ[X]` be slotwise polynomials splitting with pairwise-distinct root tuples
+`β i j : Fin (d i j) → K` over a splitting field `K`. For any field homomorphism `ι : K →+* L`
+(e.g., any complex place `ι_w : K →+* ℂ` or finite completion embedding) and any invertible target
+matrix `A_v ∈ GL_n(L)` whose entries satisfy `((P i j).map (ι.comp φ)).eval (A_v i j) = 0`, there
+exists a **unique** root-selection index matrix `c_w` such that `ι (β i j (c_w i j)) = A_v i j`
+entrywise AND the selected `K`-matrix `A_{c_w}` is invertible (`det A_{c_w} ≠ 0`). -/
+theorem conjugate_place_root_matrix_matching
+    {K L : Type*} [Field K] [Field L]
+    (φ : ℚ →+* K) (ι : K →+* L)
+    {n : ℕ} (d : Fin n → Fin n → ℕ)
+    (P : Fin n → Fin n → Polynomial ℚ)
+    (β : (i j : Fin n) → Fin (d i j) → K)
+    (hsplit : ∀ i j, (P i j).map φ = ∏ s : Fin (d i j), (Polynomial.X - Polynomial.C (β i j s)))
+    (hinj : ∀ i j, Function.Injective (β i j))
+    (A_v : Matrix (Fin n) (Fin n) L)
+    (hroots : ∀ i j, ((P i j).map (ι.comp φ)).eval (A_v i j) = 0)
+    (hdet : A_v.det ≠ 0) :
+    ∃! c : (i j : Fin n) → Fin (d i j),
+      (∀ i j, ι (β i j (c i j)) = A_v i j) ∧
+      (Matrix.of fun i j => β i j (c i j)).det ≠ 0 := by
+  have hex_slot : ∀ i j, ∃ s : Fin (d i j), ι (β i j s) = A_v i j := by
+    intro i j
+    have hmapL : (P i j).map (ι.comp φ) =
+        ∏ s : Fin (d i j), (Polynomial.X - Polynomial.C (ι (β i j s))) := by
+      rw [← Polynomial.map_map, hsplit i j, Polynomial.map_prod]
+      refine Finset.prod_congr rfl fun s _ => ?_
+      simp [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+    have hneL : (P i j).map (ι.comp φ) ≠ 0 := by
+      rw [hmapL]
+      exact Finset.prod_ne_zero_iff.2 fun s _ => Polynomial.X_sub_C_ne_zero _
+    have hmem : A_v i j ∈ ((P i j).map (ι.comp φ)).roots :=
+      (Polynomial.mem_roots hneL).2 (hroots i j)
+    rw [(splitting_roots_map_multiset φ ι (P i j) (β i j) (hsplit i j)).2] at hmem
+    rcases Multiset.mem_map.1 hmem with ⟨s, _, hs⟩
+    exact ⟨s, hs⟩
+  choose c hc using hex_slot
+  refine ⟨c, ⟨hc, ?_⟩, ?_⟩
+  · intro hzero
+    have hmap_det : ι (Matrix.of fun i j => β i j (c i j)).det = A_v.det := by
+      rw [RingHom.map_det]
+      congr 1
+      ext i j
+      exact hc i j
+    rw [hzero, map_zero] at hmap_det
+    exact hdet hmap_det.symm
+  · intro c' ⟨hc', _⟩
+    funext i j
+    apply hinj i j
+    apply ι.injective
+    rw [hc' i j, hc i j]
+
+/-- Specialization of `conjugate_place_root_matrix_matching` to any archimedean embedding
+`ι_w : K →+* ℂ`. -/
+theorem conjugate_complex_place_root_matching
+    {K : Type*} [Field K] (φ : ℚ →+* K) (ι_w : K →+* ℂ)
+    {n : ℕ} (d : Fin n → Fin n → ℕ)
+    (P : Fin n → Fin n → Polynomial ℚ)
+    (β : (i j : Fin n) → Fin (d i j) → K)
+    (hsplit : ∀ i j, (P i j).map φ = ∏ s : Fin (d i j), (Polynomial.X - Polynomial.C (β i j s)))
+    (hinj : ∀ i j, Function.Injective (β i j))
+    (A_v : Matrix (Fin n) (Fin n) ℂ)
+    (hroots : ∀ i j, ((P i j).map (ι_w.comp φ)).eval (A_v i j) = 0)
+    (hdet : A_v.det ≠ 0) :
+    ∃! c : (i j : Fin n) → Fin (d i j),
+      (∀ i j, ι_w (β i j (c i j)) = A_v i j) ∧
+      (Matrix.of fun i j => β i j (c i j)).det ≠ 0 :=
+  conjugate_place_root_matrix_matching φ ι_w d P β hsplit hinj A_v hroots hdet
 
 end Stage1
 
@@ -447,6 +780,247 @@ theorem pigeonhole_gap_extraction
   rw [htele, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hR_pow] at hprod_lt
   exact lt_irrefl _ hprod_lt
 
+/-- **Lemma 2.4b (Pigeonhole Threshold Bound `X^(τ/(4n²)) ≤ (X^(τ/(2n)) / √n)^(1/(n-1))`).**
+Once `n ≤ X^(τ/(2n))` (`n ≥ 2, X ≥ 1, τ > 0`), we have `√n ≤ X^(τ/(4n))` and therefore
+`(X^(τ/(2n)) / √n)^(1/(n-1)) ≥ X^(τ/(4n(n-1))) ≥ X^(τ/(4n²))`, bridging the output of
+`stage2_gap_from_product_inequality` directly to the gap hypothesis of `effective_subspace_theorem`. -/
+theorem gap_threshold_ge_rpow {n : ℕ} (hn : 2 ≤ n) {X τ : ℝ}
+    (hX : 1 ≤ X) (hτ : 0 < τ) (hthr : (n : ℝ) ≤ X ^ (τ / (2 * (n : ℝ)))) :
+    X ^ (τ / (4 * (n : ℝ) ^ 2)) ≤
+      (X ^ (τ / (2 * (n : ℝ))) / Real.sqrt (n : ℝ)) ^ (1 / ((n - 1 : ℕ) : ℝ)) := by
+  have hX_pos : 0 < X := by linarith
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hn1_pos : (0 : ℝ) < ((n - 1 : ℕ) : ℝ) := by
+    have : 0 < n - 1 := by omega
+    exact_mod_cast this
+  have hn1_le : ((n - 1 : ℕ) : ℝ) ≤ (n : ℝ) := by
+    have : n - 1 ≤ n := Nat.sub_le n 1
+    exact_mod_cast this
+  have hsqrt_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.2 hn_pos
+  have hsqrt_le : Real.sqrt (n : ℝ) ≤ X ^ (τ / (4 * (n : ℝ))) := by
+    have h1 : Real.sqrt (n : ℝ) ≤ Real.sqrt (X ^ (τ / (2 * (n : ℝ)))) :=
+      Real.sqrt_le_sqrt hthr
+    have h2 : Real.sqrt (X ^ (τ / (2 * (n : ℝ)))) = X ^ (τ / (4 * (n : ℝ))) := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hX_pos.le]
+      congr 1; ring
+    linarith
+  have hdiv_ge : X ^ (τ / (4 * (n : ℝ))) ≤ X ^ (τ / (2 * (n : ℝ))) / Real.sqrt (n : ℝ) := by
+    rw [le_div_iff₀ hsqrt_pos]
+    calc
+      X ^ (τ / (4 * (n : ℝ))) * Real.sqrt (n : ℝ)
+          ≤ X ^ (τ / (4 * (n : ℝ))) * X ^ (τ / (4 * (n : ℝ))) :=
+            mul_le_mul_of_nonneg_left hsqrt_le (Real.rpow_pos_of_pos hX_pos _).le
+      _ = X ^ (τ / (4 * (n : ℝ)) + τ / (4 * (n : ℝ))) := (Real.rpow_add hX_pos _ _).symm
+      _ = X ^ (τ / (2 * (n : ℝ))) := by congr 1; ring
+  have hpow_ge :
+      (X ^ (τ / (4 * (n : ℝ)))) ^ (1 / ((n - 1 : ℕ) : ℝ)) ≤
+        (X ^ (τ / (2 * (n : ℝ))) / Real.sqrt (n : ℝ)) ^ (1 / ((n - 1 : ℕ) : ℝ)) :=
+    Real.rpow_le_rpow (Real.rpow_pos_of_pos hX_pos _).le hdiv_ge (by positivity)
+  rw [← Real.rpow_mul hX_pos.le] at hpow_ge
+  refine le_trans (Real.rpow_le_rpow_of_exponent_le hX ?_) hpow_ge
+  have hmul_eq : τ / (4 * (n : ℝ)) * (1 / ((n - 1 : ℕ) : ℝ)) =
+      τ / (4 * (n : ℝ) * ((n - 1 : ℕ) : ℝ)) := by ring
+  rw [hmul_eq]
+  apply div_le_div_of_nonneg_left hτ.le (by positivity)
+  nlinarith
+
+/-- **Theorem 2.5 (Assembled Stage 2 Product-to-Gap Chain).**
+Wires all Stage 2 lemmas (`clipped_prod_le`, `exists_base_scale`, `scale_log_height_bound`,
+`scaling_covolume_lower_bound`, `hadamard_last_minimum`, and `pigeonhole_gap_extraction`) into one
+theorem: given `N₀` local linear-form values `v_i ∈ [0, X^U]` with `∏ v_i ≤ X^(-τ)` and bases
+`p_i > 1`, there exist integer scaling exponents `e : Fin N₀ → ℤ` such that:
+1. `p_i⁻¹ < p_i^(e_i) * max (v_i) (X^(-M)) ≤ 1` for every `i`;
+2. Total logarithmic clock height `∑ |e_i| log p_i ≤ N₀ * max M U * log X + ∑ log p_i`;
+3. Scaling covolume `∏ p_i^(e_i) ≥ (∏ p_i⁻¹) * X^τ`;
+4. For any `n ≥ 2` and successive minima `0 < λ₁ ≤ … ≤ λ_n` with `λ₁ ≤ √n`, `Δ ≤ ∏ λ_i`,
+   `X^(τ/2) ≤ Δ`, and `√n < X^(τ/(2n))`, there exists an index `k` (`k + 1 < n`) such that
+   `(X^(τ/(2n)) / √n)^(1/(n-1)) ≤ λ_{k+1} / λ_k` and `√n < λ_{k+1}`. -/
+theorem stage2_gap_from_product_inequality
+    {N₀ n : ℕ} (hn : 2 ≤ n) {X U M τ : ℝ}
+    (hX : 2 ≤ X) (hU : 0 ≤ U) (hτ : 0 < τ)
+    (hM : ((N₀ : ℝ) - 1) * U + τ ≤ M)
+    (v p : Fin N₀ → ℝ)
+    (hv_nonneg : ∀ i, 0 ≤ v i) (hv_hi : ∀ i, v i ≤ X ^ U)
+    (hp : ∀ i, 1 < p i)
+    (hprod : ∏ i : Fin N₀, v i ≤ X ^ (-τ)) :
+    ∃ e : Fin N₀ → ℤ,
+      (∀ i, (p i)⁻¹ < (p i) ^ (e i) * max (v i) (X ^ (-M)) ∧
+            (p i) ^ (e i) * max (v i) (X ^ (-M)) ≤ 1) ∧
+      (∑ i : Fin N₀, |(e i : ℝ)| * Real.log (p i) ≤
+        (N₀ : ℝ) * max M U * Real.log X + ∑ i : Fin N₀, Real.log (p i)) ∧
+      ((∏ i : Fin N₀, (p i)⁻¹) * X ^ τ ≤ ∏ i : Fin N₀, (p i) ^ (e i)) ∧
+      (∀ (lam : Fin n → ℝ) (Δ : ℝ),
+        (∀ i, 0 < lam i) → Monotone lam →
+        lam ⟨0, by omega⟩ ≤ Real.sqrt (n : ℝ) →
+        X ^ (τ / 2) ≤ Δ → Δ ≤ ∏ i : Fin n, lam i →
+        Real.sqrt (n : ℝ) < X ^ (τ / (2 * (n : ℝ))) →
+        ∃ k : ℕ, ∃ hk : k + 1 < n,
+          (X ^ (τ / (2 * (n : ℝ))) / Real.sqrt (n : ℝ)) ^ (1 / ((n - 1 : ℕ) : ℝ)) ≤
+            lam ⟨k + 1, hk⟩ / lam ⟨k, by omega⟩ ∧
+          Real.sqrt (n : ℝ) < lam ⟨k + 1, hk⟩) := by
+  have hX1 : 1 ≤ X := by linarith
+  have hX_pos : 0 < X := by linarith
+  let b : Fin N₀ → ℝ := fun i => max (v i) (X ^ (-M))
+  have hb_pos : ∀ i, 0 < b i := fun i =>
+    lt_of_lt_of_le (Real.rpow_pos_of_pos hX_pos _) (le_max_right _ _)
+  have hclip : ∏ i : Fin N₀, b i ≤ X ^ (-τ) :=
+    clipped_prod_le hX1 hU hτ.le hM v hv_nonneg hv_hi hprod
+  have hex : ∀ i : Fin N₀, ∃ ei : ℤ, (p i)⁻¹ < (p i) ^ ei * b i ∧ (p i) ^ ei * b i ≤ 1 :=
+    fun i => exists_base_scale (hp i) (hb_pos i)
+  choose e he using hex
+  refine ⟨e, he, ?_, ?_, ?_⟩
+  · -- Total logarithmic clock height bound
+    have hterm : ∀ i : Fin N₀,
+        |(e i : ℝ)| * Real.log (p i) ≤ max M U * Real.log X + Real.log (p i) := by
+      intro i
+      have hb_lo : X ^ (-M) ≤ b i := le_max_right _ _
+      have hb_hi : b i ≤ X ^ U := by
+        refine max_le (hv_hi i) ?_
+        have hN0_ge1 : (0 : ℝ) ≤ ((N₀ : ℝ) - 1) := by
+          have : 0 < N₀ := Fin.pos i
+          have : (1 : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast this
+          linarith
+        have hM_nonneg : 0 ≤ M := by nlinarith
+        exact Real.rpow_le_rpow_of_exponent_le hX1 (by linarith)
+      exact scale_log_height_bound (hp i) hX hb_lo hb_hi (he i).1 (he i).2
+    calc
+      ∑ i : Fin N₀, |(e i : ℝ)| * Real.log (p i)
+          ≤ ∑ i : Fin N₀, (max M U * Real.log X + Real.log (p i)) :=
+            Finset.sum_le_sum fun i _ => hterm i
+      _ = (∑ _i : Fin N₀, max M U * Real.log X) + ∑ i : Fin N₀, Real.log (p i) :=
+            Finset.sum_add_distrib
+      _ = (N₀ : ℝ) * max M U * Real.log X + ∑ i : Fin N₀, Real.log (p i) := by
+            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+            ring
+  · -- Covolume lower bound
+    exact scaling_covolume_lower_bound hX_pos b (fun i => (p i) ^ (e i)) p
+      hb_pos (fun i => by linarith [hp i]) (fun i => (he i).1) hclip
+  · -- Hadamard + pigeonhole gap extraction
+    intro lam Δ hpos hmono hlam0 hΔ_lo hhad hbig
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+    have hB_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.2 hn_pos
+    have hΔ_pos : 0 < Δ := lt_of_lt_of_le (Real.rpow_pos_of_pos hX_pos _) hΔ_lo
+    have hlast_ge : X ^ (τ / (2 * (n : ℝ))) ≤ lam ⟨n - 1, by omega⟩ := by
+      have h1 : (X ^ (τ / 2)) ^ (1 / (n : ℝ)) ≤ Δ ^ (1 / (n : ℝ)) :=
+        Real.rpow_le_rpow (Real.rpow_pos_of_pos hX_pos _).le hΔ_lo (by positivity)
+      have h2 : (X ^ (τ / 2)) ^ (1 / (n : ℝ)) = X ^ (τ / (2 * (n : ℝ))) := by
+        rw [← Real.rpow_mul hX_pos.le]
+        congr 1; ring
+      rw [h2] at h1
+      exact le_trans h1 (hadamard_last_minimum (by omega) lam Δ hΔ_pos hpos hmono hhad)
+    have hlamLast : Real.sqrt (n : ℝ) < lam ⟨n - 1, by omega⟩ :=
+      lt_of_lt_of_le hbig hlast_ge
+    obtain ⟨k, hk, hgap, hgt⟩ :=
+      pigeonhole_gap_extraction hn lam (Real.sqrt (n : ℝ)) hB_pos hpos hmono hlam0 hlamLast
+    refine ⟨k, hk, le_trans ?_ hgap, hgt⟩
+    apply Real.rpow_le_rpow (by positivity)
+    · exact div_le_div_of_nonneg_right hlast_ge hB_pos.le
+    · positivity
+
+/-- **Lemma 2.6a (Prime-Power Clock Valuation Outside Its Base Prime).**
+For any distinct primes `p ≠ q` and any integer exponent `e : ℤ`, the `p`-adic valuation of
+`q^e ∈ ℚ` is identically `0`. In particular (`q = 2`), every dyadic clock `2^e` has valuation `0`
+at every prime `p ≠ 2`. -/
+theorem prime_power_clock_padicValRat_zero (p q : ℕ) [Fact p.Prime] (hq : q.Prime)
+    (hpq : p ≠ q) (e : ℤ) :
+    padicValRat p ((q : ℚ) ^ e) = 0 := by
+  rw [padicValRat.zpow]
+  have hp : p.Prime := Fact.out
+  have hndvd : ¬ p ∣ q := by
+    intro hdvd
+    rcases (Nat.Prime.dvd_iff_eq hq hp.ne_one).1 hdvd with rfl
+    exact hpq rfl
+  have hval : padicValRat p (q : ℚ) = 0 := by
+    rw [padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd hndvd]
+    rfl
+  rw [hval, mul_zero]
+
+/-- **Corollary 2.6b (Dyadic Clock Integrality Outside `S ∪ {2}`).**
+For every prime `p ≠ 2` and every integer `e : ℤ`, `padicValRat p ((2 : ℚ) ^ e) = 0`. -/
+theorem dyadic_clock_padicValRat_zero (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (e : ℤ) :
+    padicValRat p ((2 : ℚ) ^ e) = 0 :=
+  prime_power_clock_padicValRat_zero p 2 Nat.prime_two hp2 e
+
+/-- **Theorem 2.6c (Zero Truncated Prime-Support Charge `N_{S'} = 0` for `S' = S ∪ {2}` Clocks).**
+If every clock coordinate `t_j = q_j^{e_j}` is an integer power of a prime `q_j ∈ S' = S ∪ {2}`,
+then every prime `p ∉ S'` satisfies `padicValRat p (t_j) = 0` for all `j`, and the truncated
+prime-support charge `N_{S'}` over any finite set of primes vanishes identically. -/
+theorem s_prime_clock_prime_support_zero {m : ℕ} (S_fin : Finset ℕ)
+    (q : Fin m → ℕ) (e : Fin m → ℤ)
+    (hq_prime : ∀ j, (q j).Prime)
+    (hq_mem : ∀ j, q j ∈ insert 2 S_fin)
+    (P_set : Finset ℕ) (hP_prime : ∀ p ∈ P_set, p.Prime) :
+    ∑ p ∈ P_set.filter
+        (fun p => p ∉ insert 2 S_fin ∧ ∃ j : Fin m, padicValRat p ((q j : ℚ) ^ (e j)) ≠ 0),
+      Real.log (p : ℝ) = 0 := by
+  have hempty :
+      P_set.filter
+        (fun p => p ∉ insert 2 S_fin ∧ ∃ j : Fin m, padicValRat p ((q j : ℚ) ^ (e j)) ≠ 0) = ∅ := by
+    rw [Finset.filter_eq_empty_iff]
+    intro p hp ⟨hp_not, j, hj⟩
+    have : Fact p.Prime := ⟨hP_prime p hp⟩
+    have hpq : p ≠ q j := fun heq => hp_not (heq ▸ hq_mem j)
+    exact hj (prime_power_clock_padicValRat_zero p (q j) (hq_prime j) hpq (e j))
+  rw [hempty, Finset.sum_empty]
+
+/-- **Lemma 2.7a (Product-Formula `L¹`-to-`log⁺` Height Identity — Lemma 3.1).**
+For any finite family of real values `f v` summing to `0` (such as `log |t_ν|_v` across all
+places `v`), `∑ |f v| = 2 * ∑ max 0 (f v)`. -/
+theorem product_formula_abs_log_sum {ι : Type*} (V : Finset ι) (f : ι → ℝ)
+    (hsum : ∑ v ∈ V, f v = 0) :
+    ∑ v ∈ V, |f v| = 2 * ∑ v ∈ V, max 0 (f v) := by
+  have hpt : ∀ v : ι, |f v| + f v = 2 * max 0 (f v) := by
+    intro v
+    rcases le_total 0 (f v) with h | h
+    · rw [abs_of_nonneg h, max_eq_right h]; ring
+    · rw [abs_of_nonpos h, max_eq_left h]; ring
+  have hadd : (∑ v ∈ V, |f v|) + ∑ v ∈ V, f v = 2 * ∑ v ∈ V, max 0 (f v) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun v _ => hpt v
+  linarith
+
+/-- **Theorem 2.7b (Concrete Place-by-Place Initial Height Bound — Lemma 3.1).**
+Given a finite set of places `V`, clock log-norms `log_t ν v` satisfying the product formula
+`∑_{v ∈ V} log_t ν v = 0` and total height `∑_ν ∑_{v ∈ V} max 0 (log_t ν v) ≤ L`, diagonal bounds
+`log_D v ≤ C_menu * ∑_ν |log_t ν v|`, algebraic coefficient bounds `∑_{v ∈ V} log_A v ≤ C_alg * (1 + H)`,
+submultiplicativity `log_b v ≤ log_D v + log_A v`, and the cleared-Plücker bound
+`hE ≤ 2 * k * ∑_{v ∈ V} log_b v`, one obtains unconditionally
+`hE ≤ 2 * k * (2 * C_menu * L + C_alg * (1 + H))`. -/
+theorem initial_height_place_bound
+    {ι : Type*} {m k : ℕ} (V : Finset ι)
+    (log_t : Fin m → ι → ℝ)
+    (log_D log_A log_b : ι → ℝ)
+    (C_menu C_alg H L hE : ℝ)
+    (hC_menu : 0 ≤ C_menu)
+    (hprod_t : ∀ ν : Fin m, ∑ v ∈ V, log_t ν v = 0)
+    (hL : ∑ ν : Fin m, ∑ v ∈ V, max 0 (log_t ν v) ≤ L)
+    (hD : ∀ v ∈ V, log_D v ≤ C_menu * ∑ ν : Fin m, |log_t ν v|)
+    (hA : ∑ v ∈ V, log_A v ≤ C_alg * (1 + H))
+    (hsubmul : ∀ v ∈ V, log_b v ≤ log_D v + log_A v)
+    (hPlucker : hE ≤ 2 * (k : ℝ) * ∑ v ∈ V, log_b v) :
+    hE ≤ 2 * (k : ℝ) * (2 * C_menu * L + C_alg * (1 + H)) := by
+  have hD_sum : ∑ v ∈ V, log_D v ≤ 2 * C_menu * L := by
+    calc
+      ∑ v ∈ V, log_D v
+          ≤ ∑ v ∈ V, C_menu * ∑ ν : Fin m, |log_t ν v| :=
+            Finset.sum_le_sum fun v hv => hD v hv
+      _ = C_menu * ∑ v ∈ V, ∑ ν : Fin m, |log_t ν v| := by rw [← Finset.mul_sum]
+      _ = C_menu * ∑ ν : Fin m, ∑ v ∈ V, |log_t ν v| := by rw [Finset.sum_comm]
+      _ = C_menu * ∑ ν : Fin m, (2 * ∑ v ∈ V, max 0 (log_t ν v)) := by
+            congr 1
+            refine Finset.sum_congr rfl fun ν _ => product_formula_abs_log_sum V (log_t ν) (hprod_t ν)
+      _ = 2 * C_menu * ∑ ν : Fin m, ∑ v ∈ V, max 0 (log_t ν v) := by
+            rw [← Finset.mul_sum]; ring
+      _ ≤ 2 * C_menu * L := mul_le_mul_of_nonneg_left hL (by positivity)
+  have hb_sum : ∑ v ∈ V, log_b v ≤ 2 * C_menu * L + C_alg * (1 + H) := by
+    calc
+      ∑ v ∈ V, log_b v
+          ≤ ∑ v ∈ V, (log_D v + log_A v) := Finset.sum_le_sum fun v hv => hsubmul v hv
+      _ = (∑ v ∈ V, log_D v) + ∑ v ∈ V, log_A v := Finset.sum_add_distrib
+      _ ≤ 2 * C_menu * L + C_alg * (1 + H) := add_le_add hD_sum hA
+  have hk_nonneg : 0 ≤ 2 * (k : ℝ) := by positivity
+  exact le_trans hPlucker (mul_le_mul_of_nonneg_left hb_sum hk_nonneg)
+
 end Stage2
 
 /-! ============================================================================
@@ -454,6 +1028,88 @@ end Stage2
     ============================================================================ -/
 
 section Stage3
+
+/-- **Lemma 3.0 (Cauchy Polynomial Root Bound — Used in the `r = 0` Case of Theorem 3.4).**
+If `c : Fin (e + 1) → ℝ` (`e ≥ 1`, `c e ≠ 0`) and `z : ℝ` satisfies `∑_{s=0}^e c_s z^s = 0`,
+and `M ≥ |c_s|` for all `s < e`, then `|z| ≤ 1 + M / |c_e|`. -/
+lemma cauchy_root_bound {e : ℕ} (_he : 1 ≤ e) (c : Fin (e + 1) → ℝ) (z M : ℝ)
+    (hce : c ⟨e, by omega⟩ ≠ 0) (hM0 : 0 ≤ M)
+    (hM : ∀ s : Fin e, |c ⟨s.1, by omega⟩| ≤ M)
+    (hroot : ∑ s : Fin (e + 1), c s * z ^ s.1 = 0) :
+    |z| ≤ 1 + M / |c ⟨e, by omega⟩| := by
+  have hce_pos : 0 < |c ⟨e, by omega⟩| := abs_pos.2 hce
+  by_cases hz1 : |z| ≤ 1
+  · linarith [div_nonneg hM0 hce_pos.le]
+  · push Not at hz1
+    have hz_pos : 0 < |z| := by linarith
+    have hz_sub_pos : 0 < |z| - 1 := by linarith
+    rw [Fin.sum_univ_castSucc] at hroot
+    simp only [Fin.val_castSucc, Fin.val_last] at hroot
+    have hlast : c (Fin.last e) = c ⟨e, by omega⟩ := rfl
+    have hsum_eq : ∑ x : Fin e, c x.castSucc * z ^ (x : ℕ) =
+        ∑ s : Fin e, c ⟨s.1, by omega⟩ * z ^ s.1 :=
+      Finset.sum_congr rfl fun s _ => rfl
+    rw [hlast, hsum_eq] at hroot
+    have heq : c ⟨e, by omega⟩ * z ^ e = -(∑ s : Fin e, c ⟨s.1, by omega⟩ * z ^ s.1) := by
+      linarith
+    have habs : |c ⟨e, by omega⟩| * |z| ^ e ≤ ∑ s : Fin e, M * |z| ^ s.1 := by
+      calc
+        |c ⟨e, by omega⟩| * |z| ^ e
+            = |c ⟨e, by omega⟩ * z ^ e| := by rw [abs_mul, abs_pow]
+        _ = |-(∑ s : Fin e, c ⟨s.1, by omega⟩ * z ^ s.1)| := by rw [heq]
+        _ = |∑ s : Fin e, c ⟨s.1, by omega⟩ * z ^ s.1| := abs_neg _
+        _ ≤ ∑ s : Fin e, |c ⟨s.1, by omega⟩ * z ^ s.1| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ s : Fin e, M * |z| ^ s.1 := by
+              refine Finset.sum_le_sum fun s _ => ?_
+              rw [abs_mul, abs_pow]
+              exact mul_le_mul_of_nonneg_right (hM s) (pow_nonneg hz_pos.le _)
+    have hgeom : (∑ s : Fin e, |z| ^ s.1) * (|z| - 1) = |z| ^ e - 1 := by
+      have h1 : ∀ k : ℕ, (∑ s : Fin k, |z| ^ s.1) * (|z| - 1) = |z| ^ k - 1 := by
+        intro k
+        induction k with
+        | zero => simp
+        | succ k ih =>
+          rw [Fin.sum_univ_castSucc]
+          simp only [Fin.val_castSucc, Fin.val_last]
+          rw [add_mul, ih]
+          ring
+      exact h1 e
+    rw [← Finset.mul_sum] at habs
+    have hmul : |c ⟨e, by omega⟩| * |z| ^ e * (|z| - 1) ≤ M * (|z| ^ e - 1) := by
+      calc
+        |c ⟨e, by omega⟩| * |z| ^ e * (|z| - 1)
+            ≤ M * (∑ s : Fin e, |z| ^ s.1) * (|z| - 1) :=
+              mul_le_mul_of_nonneg_right habs hz_sub_pos.le
+        _ = M * ((∑ s : Fin e, |z| ^ s.1) * (|z| - 1)) := by ring
+        _ = M * (|z| ^ e - 1) := by rw [hgeom]
+    have hlt : M * (|z| ^ e - 1) ≤ M * |z| ^ e := by nlinarith
+    have hze_pos : 0 < |z| ^ e := pow_pos hz_pos e
+    have hcancel : |c ⟨e, by omega⟩| * (|z| - 1) ≤ M := by
+      nlinarith
+    have hdiv : |z| - 1 ≤ M / |c ⟨e, by omega⟩| := (le_div_iff₀ hce_pos).2 (by linarith)
+    linarith
+
+/-- **Lemma 3.0b (Concrete `r = 0` Finite-Fibre Cardinality Bound — Theorem 3.4).**
+For any `m` nonzero univariate polynomials `P_β ∈ K[X]` over a field `K` of degrees
+`natDegree (P β) ≤ e β`, the Cartesian solution set `{x : Fin m → K | ∀ β, (P β).eval (x β) = 0}`
+is realized exactly by the finite set `S = Fintype.piFinset (fun β => (P β).roots.toFinset)`,
+whose cardinality satisfies `S.card ≤ ∏ β : Fin m, e β`. -/
+theorem zero_rank_finite_fibre_card_bound
+    {K : Type*} [Field K] [DecidableEq K]
+    {m : ℕ} (P : Fin m → Polynomial K) (e : Fin m → ℕ)
+    (hP : ∀ β, P β ≠ 0)
+    (hdeg : ∀ β, (P β).natDegree ≤ e β) :
+    let S : Finset (Fin m → K) := Fintype.piFinset (fun β => (P β).roots.toFinset)
+    (∀ x : Fin m → K, x ∈ S ↔ ∀ β, (P β).eval (x β) = 0) ∧
+    S.card ≤ ∏ β : Fin m, e β := by
+  dsimp only
+  constructor
+  · intro x
+    simp only [Fintype.mem_piFinset, Multiset.mem_toFinset, Polynomial.mem_roots (hP _),
+      Polynomial.IsRoot]
+  · rw [Fintype.card_piFinset]
+    refine Finset.prod_le_prod fun β _ => ?_
+    exact le_trans (Multiset.toFinset_card_le _) (le_trans (Polynomial.card_roots' (P β)) (hdeg β))
 
 /-- A record of an arithmetic measurement instance (coefficients `H`, clock height `L`,
 prime-support charge `N`, gap ratio `R`, and the selected short rational subspace `E` of

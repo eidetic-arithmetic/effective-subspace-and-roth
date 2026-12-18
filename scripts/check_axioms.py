@@ -12,7 +12,8 @@ NO_DEPENDENCIES = re.compile(r"^'(.+)' does not depend on any axioms$")
 
 def read_audit(path):
     entries = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    text = re.sub(r",\n\s+", ", ", path.read_text(encoding="utf-8"))
+    for line in text.splitlines():
         match = DEPENDENCIES.fullmatch(line)
         if match:
             name, found = match.groups()

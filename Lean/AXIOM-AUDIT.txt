@@ -1,12 +1,37 @@
 'EffectiveSubspaceAndRoth.quotient_distance_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.turning_price_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.unimodular_2d_area_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.dual_functional_norm_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.dual_basis_orthogonality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.dual_column_norm_le_cofactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.quotient_distance_transference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.dual_basis_transference_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.exterior_product_formula_lower_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'EffectiveSubspaceAndRoth.log_canonical_turning_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.splitting_roots_map_multiset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.conjugate_place_root_matrix_matching' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'EffectiveSubspaceAndRoth.conjugate_complex_place_root_matching' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 'EffectiveSubspaceAndRoth.exists_base_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.scale_log_height_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.clipped_prod_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.scaling_covolume_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.hadamard_last_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.pigeonhole_gap_extraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.gap_threshold_ge_rpow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.stage2_gap_from_product_inequality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.prime_power_clock_padicValRat_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.dyadic_clock_padicValRat_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.s_prime_clock_prime_support_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.product_formula_abs_log_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.initial_height_place_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.cauchy_root_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveSubspaceAndRoth.zero_rank_finite_fibre_card_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.relative_gap_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.effective_subspace_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EffectiveSubspaceAndRoth.roth_forms_product' depends on axioms: [propext, Classical.choice, Quot.sound]
