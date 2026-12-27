@@ -67,3 +67,8 @@ latexmk -pdf -halt-on-error Effective-Subspace-and-Roth.tex
 The Lean formalization and code are distributed under the [MIT License](LICENSE). The manuscript (PDF and LaTeX source) is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Part of the Eidetic Arithmetic release program.
+
+
+## Dated continuation — December 27, 2026
+
+- [Sharp quotient rounding and effective approximation estimates](research-drafts/sharp-quotient-rounding-2026-12-27/README.md): strengthened squared quotient bound, further transference and dyadic estimates, exact standalone finite rounding Lean modules and separate credited manuscript. Earlier public project preserved; external and geometric hypotheses remain explicit.
